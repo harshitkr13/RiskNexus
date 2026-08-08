@@ -1,0 +1,246 @@
+/* src/pages/HomePage.css */
+/* Styles for the RiskFlow landing page */
+
+/* ── Reset & Base ─────────────────────────────────────────────────── */
+.landing-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: Arial, sans-serif;
+  background-color: #fff;
+}
+
+/* ── Navbar ───────────────────────────────────────────────────────── */
+.landing-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 48px;
+  background-color: #fff;
+  border-bottom: 1px solid #e8e8e8;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-logo {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #2c3e50;
+  letter-spacing: -0.5px;
+}
+
+.nav-links {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.nav-btn-outline {
+  padding: 8px 20px;
+  background-color: transparent;
+  color: #2c3e50;
+  border: 2px solid #2c3e50;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.nav-btn-outline:hover {
+  background-color: #2c3e50;
+  color: #fff;
+}
+
+.nav-btn-solid {
+  padding: 8px 20px;
+  background-color: #2c3e50;
+  color: #fff;
+  border: 2px solid #2c3e50;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.nav-btn-solid:hover {
+  background-color: #1a252f;
+  border-color: #1a252f;
+}
+
+/* ── Hero Section ─────────────────────────────────────────────────── */
+.hero-section {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 80px 24px;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+}
+
+.hero-content {
+  max-width: 680px;
+}
+
+.hero-heading {
+  font-size: 2.8rem;
+  font-weight: 700;
+  color: #2c3e50;
+  line-height: 1.2;
+  margin-bottom: 20px;
+}
+
+.hero-description {
+  font-size: 1.1rem;
+  color: #555;
+  line-height: 1.7;
+  margin-bottom: 36px;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.hero-btn-primary {
+  padding: 14px 36px;
+  background-color: #2c3e50;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.hero-btn-primary:hover {
+  background-color: #1a252f;
+}
+
+.hero-btn-secondary {
+  padding: 14px 36px;
+  background-color: transparent;
+  color: #2c3e50;
+  border: 2px solid #2c3e50;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.hero-btn-secondary:hover {
+  background-color: #2c3e50;
+  color: #fff;
+}
+
+/* ── Features Section ─────────────────────────────────────────────── */
+.features-section {
+  padding: 72px 48px;
+  background-color: #fff;
+  text-align: center;
+}
+
+.features-heading {
+  font-size: 1.8rem;
+  color: #2c3e50;
+  margin-bottom: 48px;
+  font-weight: 700;
+}
+
+.features-grid {
+  display: flex;
+  gap: 28px;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.feature-card {
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  padding: 36px 28px;
+  flex: 1;
+  min-width: 220px;
+  max-width: 280px;
+  border: 1px solid #e8e8e8;
+  transition: box-shadow 0.2s;
+}
+
+.feature-card:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+.feature-icon {
+  font-size: 2.4rem;
+  margin-bottom: 16px;
+}
+
+.feature-card h3 {
+  font-size: 1.1rem;
+  color: #2c3e50;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.feature-card p {
+  font-size: 0.9rem;
+  color: #666;
+  line-height: 1.6;
+}
+
+/* ── Footer ───────────────────────────────────────────────────────── */
+.landing-footer {
+  text-align: center;
+  padding: 24px;
+  background-color: #2c3e50;
+  color: #aab;
+  font-size: 0.85rem;
+}
+
+/* ── Responsive — Mobile ──────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .landing-nav {
+    padding: 16px 20px;
+  }
+
+  .nav-logo {
+    font-size: 1.2rem;
+  }
+
+  .nav-btn-outline,
+  .nav-btn-solid {
+    padding: 6px 14px;
+    font-size: 0.85rem;
+  }
+
+  .hero-heading {
+    font-size: 1.9rem;
+  }
+
+  .hero-description {
+    font-size: 1rem;
+  }
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    padding: 12px 24px;
+    font-size: 0.95rem;
+    width: 100%;
+  }
+
+  .features-section {
+    padding: 48px 20px;
+  }
+
+  .feature-card {
+    max-width: 100%;
+  }
+}

@@ -1,0 +1,197 @@
+/* src/pages/RisksPage.css */
+/* Styles for the My Risks list page */
+
+.risks-container {
+  max-width: 1000px;
+  margin: 40px auto;
+  padding: 0 20px;
+}
+
+.risks-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.risks-header h1 {
+  font-size: 1.8rem;
+  color: #2c3e50;
+}
+
+.risks-header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.btn-primary {
+  padding: 10px 18px;
+  background-color: #2c3e50;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  transition: background-color 0.2s;
+}
+
+.btn-primary:hover {
+  background-color: #1a252f;
+}
+
+.btn-secondary {
+  padding: 10px 18px;
+  background-color: #ecf0f1;
+  color: #2c3e50;
+  border: 1px solid #bdc3c7;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  transition: background-color 0.2s;
+}
+
+.btn-secondary:hover {
+  background-color: #dfe6e9;
+}
+
+.risks-error {
+  color: #c0392b;
+  background-color: #fde8e8;
+  padding: 10px 14px;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+
+.risks-empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: #888;
+}
+
+.risks-empty a {
+  display: block;
+  margin-top: 12px;
+  color: #2c3e50;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.risks-table-wrapper {
+  overflow-x: auto;
+}
+
+.risks-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+
+.risks-table th {
+  background-color: #2c3e50;
+  color: #fff;
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.risks-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 0.9rem;
+  color: #333;
+}
+
+.risks-table tbody tr:hover {
+  background-color: #f9f9f9;
+}
+
+.status-badge {
+  background-color: #e8f5e9;
+  color: #2e7d32;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* ── Risk Level Badges — color-coded by severity ──────────────────── */
+.level-badge {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.level-low {
+  background-color: #e8f5e9;
+  color: #2e7d32;
+}
+
+.level-medium {
+  background-color: #fff8e1;
+  color: #f57f17;
+}
+
+.level-high {
+  background-color: #fff3e0;
+  color: #e65100;
+}
+
+.level-critical {
+  background-color: #fde8e8;
+  color: #b71c1c;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-view {
+  padding: 5px 12px;
+  background-color: #3498db;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-view:hover { background-color: #2980b9; }
+
+.btn-edit {
+  padding: 5px 12px;
+  background-color: #f39c12;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-edit:hover { background-color: #e67e22; }
+
+.btn-delete {
+  padding: 5px 12px;
+  background-color: #e74c3c;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-delete:hover { background-color: #c0392b; }

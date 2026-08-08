@@ -1,0 +1,194 @@
+// src/pages/NewRiskPage.js
+// Protected page — form for reporting a new risk.
+//
+// Flow:
+//   1. User fills in: Title, Description, Category, Likelihood, Impact.
+//   2. On submit, POST /api/risks with the JWT token.
+//   3. Backend sets createdBy automatically from the token.
+//   4. On success, navigate to /risks to see the new risk in the list.
+
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import './RiskFormPage.css';
+
+// Dropdown options — matches the Risk model enum on the backend
+const CATEGORIES = [
+  'Data Security',
+  'Financial',
+  'Operational',
+  'Compliance',
+  'Access Control',
+  'Process',
+  'Other',
+];
+
+const LIKELIHOOD_OPTIONS = [
+  { value: 1, label: '1 - Rare' },
+  { value: 2, label: '2 - Unlikely' },
+  { value: 3, label: '3 - Possible' },
+  { value: 4, label: '4 - Likely' },
+  { value: 5, label: '5 - Almost Certain' },
+];
+
+const IMPACT_OPTIONS = [
+  { value: 1, label: '1 - Negligible' },
+  { value: 2, label: '2 - Minor' },
+  { value: 3, label: '3 - Moderate' },
+  { value: 4, label: '4 - Major' },
+  { value: 5, label: '5 - Critical' },
+];
+
+function NewRiskPage() {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [category, setCategory] = useState('');
+  const [likelihood, setLikelihood] = useState('');
+  const [impact, setImpact] = useState('');
+
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    // Simple frontend validation
+    if (!title || !description || !category || !likelihood || !impact) {
+      setError('Please fill in all fields.');
+      return;
+    }
+
+    setLoading(true);
+    const token = localStorage.getItem('token');
+
+    try {
+      const response = await fetch('http://localhost:5000/api/risks', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title,
+          description,
+          category,
+          likelihood: Number(likelihood), // convert string from select to number
+          impact: Number(impact),
+          // Do NOT send createdBy — the backend sets it from the JWT token
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.message || 'Failed to create risk.');
+        setLoading(false);
+        return;
+      }
+
+      // Risk created — go to My Risks list
+      navigate('/risks');
+    } catch (err) {
+      setError('Could not connect to the server.');
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="risk-form-container">
+      <div className="risk-form-card">
+        <div className="risk-form-header">
+          <h1>Report New Risk</h1>
+          <Link to="/risks" className="back-link">← Back to My Risks</Link>
+        </div>
+
+        {error && <p className="risk-form-error">{error}</p>}
+
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label htmlFor="title">Title</label>
+            <input
+              id="title"
+              type="text"
+              placeholder="Brief title of the risk"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="description">Description</label>
+            <textarea
+              id="description"
+              rows="4"
+              placeholder="Describe the risk in detail"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="category">Category</label>
+            <select
+              id="category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              required
+            >
+              <option value="">-- Select Category --</option>
+              {CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="likelihood">Likelihood</label>
+              <select
+                id="likelihood"
+                value={likelihood}
+                onChange={(e) => setLikelihood(e.target.value)}
+                required
+              >
+                <option value="">-- Select --</option>
+                {LIKELIHOOD_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="impact">Impact</label>
+              <select
+                id="impact"
+                value={impact}
+                onChange={(e) => setImpact(e.target.value)}
+                required
+              >
+                <option value="">-- Select --</option>
+                {IMPACT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <p className="form-info-note">
+            ℹ️ Risk score and severity level will be calculated automatically.
+          </p>
+
+          <button type="submit" className="btn-submit" disabled={loading}>
+            {loading ? 'Submitting...' : 'Report Risk'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default NewRiskPage;

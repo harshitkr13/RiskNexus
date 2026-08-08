@@ -1,0 +1,107 @@
+// src/pages/LoginPage.js
+// Allows an existing user to log in.
+//
+// Flow:
+//   1. User enters Email and Password.
+//   2. On submit, we POST to /api/auth/login using the Fetch API.
+//   3. The server returns a JWT token on success.
+//   4. We store the token in localStorage.
+//   5. We redirect to /dashboard.
+
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import './AuthPage.css';
+
+function LoginPage() {
+  // Form field state
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  // UI state
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+
+    try {
+      // POST the credentials to the backend
+      const response = await fetch('http://localhost:5000/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        // Wrong email or password
+        setError(data.message || 'Login failed.');
+        setLoading(false);
+        return;
+      }
+
+      // Store the JWT token in localStorage so we can use it on other pages
+      localStorage.setItem('token', data.token);
+
+      // Redirect to the dashboard
+      navigate('/dashboard');
+    } catch (err) {
+      setError('Could not connect to the server. Is it running?');
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="auth-container">
+      <div className="auth-card">
+        <h1 className="auth-title">RiskFlow</h1>
+        <h2 className="auth-subtitle">Login</h2>
+
+        {error && <p className="auth-error">{error}</p>}
+
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          <button type="submit" className="auth-button" disabled={loading}>
+            {loading ? 'Logging in...' : 'Login'}
+          </button>
+        </form>
+
+        <p className="auth-link">
+          Don't have an account? <Link to="/register">Register</Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default LoginPage;
