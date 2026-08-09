@@ -61,5 +61,7 @@ def predict():
         return jsonify({"message": f"Error generating prediction: {str(e)}"}), 500
 
 if __name__ == '__main__':
-    # Start on port 5001 to avoid conflicting with Node.js on 5000
-    app.run(host='0.0.0.0', port=5001)
+    # Bind to host-assigned PORT in production, defaulting to 5001 locally
+    port = int(os.environ.get("PORT", 5001))
+    app.run(host='0.0.0.0', port=port)
+
