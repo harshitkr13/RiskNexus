@@ -129,6 +129,13 @@ function RiskDetailsPage() {
             <span className="detail-label">Reported On</span>
             <span className="detail-value">{formatDate(risk.createdAt)}</span>
           </div>
+
+          <div className="detail-row">
+            <span className="detail-label">Assigned To</span>
+            <span className="detail-value">
+              {risk.assignedTo ? risk.assignedTo.name : 'Unassigned'}
+            </span>
+          </div>
         </div>
 
         <div className="details-actions">

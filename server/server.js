@@ -38,6 +38,9 @@ app.use('/api/auth', require('./routes/auth'));
 // Risk CRUD routes — create, read, update, delete risks
 app.use('/api/risks', require('./routes/risks'));
 
+// User routes — manager-only endpoints (e.g. list of employees for assignment)
+app.use('/api/users', require('./routes/users'));
+
 // ─── Start Server ─────────────────────────────────────────────────────────────
 
 const PORT = process.env.PORT || 5000;

@@ -6,7 +6,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const protect = require('../middleware/auth');
+const protect = require('../middleware/auth').protect;
 
 // ─── Helper: Generate JWT Token ────────────────────────────────────────────────
 // Creates a token that contains the user's id and role.
@@ -24,13 +24,17 @@ const generateToken = (user) => {
 // Steps:
 //   1. Check if email already exists.
 //   2. Hash the password using bcryptjs.
-//   3. Save the new user to MongoDB.
+//   3. Save the new user to MongoDB with role forced to "employee".
 //   4. Return a success message (no JWT — user must login separately).
+//
+// SECURITY: role is always set to "employee" on the backend.
+// Even if the frontend sends role: "manager", it is ignored.
 router.post('/register', async (req, res) => {
-  const { name, email, password, role } = req.body;
+  const { name, email, password } = req.body;
+  // NOTE: we intentionally do NOT read role from req.body
 
-  // Basic validation — make sure all fields are provided
-  if (!name || !email || !password || !role) {
+  // Basic validation — role is no longer a required field from the client
+  if (!name || !email || !password) {
     return res.status(400).json({ message: 'Please provide all fields.' });
   }
 
@@ -47,12 +51,12 @@ router.post('/register', async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    // 3. Create and save the new user
+    // 3. Create and save the new user — role is ALWAYS "employee"
     const user = await User.create({
       name,
       email,
-      password: hashedPassword, // store hashed password, NEVER plain text
-      role,
+      password: hashedPassword,
+      role: 'employee', // hardcoded — public registration can never create a manager
     });
 
     // 4. Registration successful — return a simple success message.

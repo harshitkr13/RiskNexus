@@ -1,6 +1,7 @@
 // models/Risk.js
 // Defines the structure of a risk document in MongoDB.
-// Phase 4: added score (likelihood × impact) and level (Low/Medium/High/Critical).
+// Phase 4: added score (likelihood × impact) and level.
+// Phase 5: added assignedTo (optional), full status enum.
 
 const mongoose = require('mongoose');
 
@@ -49,8 +50,8 @@ const riskSchema = new mongoose.Schema(
     status: {
       type: String,
       default: 'Open',
-      // Phase 3: status is always "Open" at creation.
-      // Status management (Under Review, In Progress, Resolved) comes in Phase 6.
+      // Phase 5: full status workflow
+      enum: ['Open', 'Under Review', 'In Progress', 'Resolved'],
     },
 
     // Phase 4: score = likelihood × impact (calculated by the backend, never by the frontend)
@@ -71,12 +72,17 @@ const riskSchema = new mongoose.Schema(
     },
 
     createdBy: {
-      type: mongoose.Schema.Types.ObjectId, // stores a MongoDB user ID
-      ref: 'User',                           // references the User collection
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
       required: true,
     },
 
-    // NOTE: assignedTo is intentionally left out — it belongs to Phase 6.
+    // Phase 5: which employee the manager has assigned this risk to (optional)
+    assignedTo: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
   },
   {
     timestamps: true, // automatically adds createdAt and updatedAt

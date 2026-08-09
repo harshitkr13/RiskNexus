@@ -1,12 +1,11 @@
 // src/pages/DashboardPage.js
 // Protected page — only accessible after login.
 //
-// Flow:
-//   1. On load, read the JWT token from localStorage.
-//   2. Call GET /api/auth/me with the token in the Authorization header.
-//   3. Display the user's name and role.
-//   4. Navbar with Dashboard / My Risks / Report Risk / Logout links.
-//   5. Logout removes the token and redirects to / (landing page).
+// Phase 5: Role-based navigation.
+//   Employee → My Risks / Report Risk
+//   Manager  → Manage Risks
+//
+// Logout redirects to / (landing page).
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -55,7 +54,6 @@ function DashboardPage() {
 
   const handleLogout = () => {
     localStorage.removeItem('token');
-    // Redirect to landing page (not /login) after logout
     navigate('/');
   };
 
@@ -66,6 +64,8 @@ function DashboardPage() {
       </div>
     );
   }
+
+  const isManager = user && user.role === 'manager';
 
   return (
     <div className="dashboard-page">
@@ -79,12 +79,26 @@ function DashboardPage() {
           <button className="app-nav-btn active" onClick={() => navigate('/dashboard')}>
             Dashboard
           </button>
-          <button className="app-nav-btn" onClick={() => navigate('/risks')}>
-            My Risks
-          </button>
-          <button className="app-nav-btn" onClick={() => navigate('/risks/new')}>
-            Report Risk
-          </button>
+
+          {/* Employee nav links */}
+          {!isManager && (
+            <>
+              <button className="app-nav-btn" onClick={() => navigate('/risks')}>
+                My Risks
+              </button>
+              <button className="app-nav-btn" onClick={() => navigate('/risks/new')}>
+                Report Risk
+              </button>
+            </>
+          )}
+
+          {/* Manager nav link */}
+          {isManager && (
+            <button className="app-nav-btn" onClick={() => navigate('/manager/risks')}>
+              Manage Risks
+            </button>
+          )}
+
           <button className="app-nav-btn app-nav-logout" onClick={handleLogout}>
             Logout
           </button>
@@ -103,18 +117,33 @@ function DashboardPage() {
               <p className="dashboard-email">{user.email}</p>
 
               <div className="dashboard-nav">
-                <button
-                  className="dashboard-nav-btn"
-                  onClick={() => navigate('/risks')}
-                >
-                  My Risks
-                </button>
-                <button
-                  className="dashboard-nav-btn"
-                  onClick={() => navigate('/risks/new')}
-                >
-                  Report Risk
-                </button>
+                {/* Employee quick-action buttons */}
+                {!isManager && (
+                  <>
+                    <button
+                      className="dashboard-nav-btn"
+                      onClick={() => navigate('/risks')}
+                    >
+                      My Risks
+                    </button>
+                    <button
+                      className="dashboard-nav-btn"
+                      onClick={() => navigate('/risks/new')}
+                    >
+                      Report Risk
+                    </button>
+                  </>
+                )}
+
+                {/* Manager quick-action button */}
+                {isManager && (
+                  <button
+                    className="dashboard-nav-btn"
+                    onClick={() => navigate('/manager/risks')}
+                  >
+                    Manage Risks
+                  </button>
+                )}
               </div>
             </>
           )}

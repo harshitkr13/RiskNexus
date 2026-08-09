@@ -2,10 +2,13 @@
 // Allows a new user to create an account.
 //
 // Flow:
-//   1. User fills in Name, Email, Password, and Role.
-//   2. On submit, we POST to /api/auth/register using the Fetch API.
-//   3. If successful, we redirect to /login.
-//   4. If the server returns an error (e.g. duplicate email), we show it.
+//   1. User fills in Name, Email, and Password.
+//   2. On submit, POST to /api/auth/register using the Fetch API.
+//   3. If successful, redirect to /login.
+//   4. If the server returns an error (e.g. duplicate email), show it.
+//
+// SECURITY: Role is always set to "employee" by the backend.
+//           The public registration form does not allow choosing a role.
 
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -16,7 +19,6 @@ function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('employee');
 
   // UI state
   const [error, setError] = useState('');
@@ -37,7 +39,8 @@ function RegisterPage() {
         headers: {
           'Content-Type': 'application/json', // tell the server we're sending JSON
         },
-        body: JSON.stringify({ name, email, password, role }),
+        body: JSON.stringify({ name, email, password }),
+        // NOTE: role is NOT sent — the backend always creates employees
       });
 
       const data = await response.json();
@@ -102,18 +105,6 @@ function RegisterPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="role">Role</label>
-            <select
-              id="role"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-            >
-              <option value="employee">Employee</option>
-              <option value="manager">Manager</option>
-            </select>
           </div>
 
           <button type="submit" className="auth-button" disabled={loading}>

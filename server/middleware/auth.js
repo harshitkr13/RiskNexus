@@ -38,4 +38,16 @@ const protect = (req, res, next) => {
   }
 };
 
-module.exports = protect;
+// ─── requireManager middleware ────────────────────────────────────────────────
+// Used AFTER protect to ensure only managers can access certain routes.
+// Always chain as: router.use(protect), then router.use(requireManager)
+// or apply per-route: router.put('/route', protect, requireManager, handler)
+const requireManager = (req, res, next) => {
+  if (req.user.role !== 'manager') {
+    return res.status(403).json({ message: 'Access denied. Managers only.' });
+  }
+  next();
+};
+
+module.exports = { protect, requireManager };
+

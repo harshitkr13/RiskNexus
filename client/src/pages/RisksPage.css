@@ -195,3 +195,36 @@
 }
 
 .btn-delete:hover { background-color: #c0392b; }
+
+/* ── Section headers (My Reported / Assigned To Me) ──────────────── */
+.risks-section {
+  margin-bottom: 48px;
+}
+
+.risks-section-title {
+  font-size: 1.2rem;
+  color: #2c3e50;
+  font-weight: 700;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.risks-empty-msg {
+  color: #999;
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+/* ── Status badge color variants ─────────────────────────────────── */
+.status-badge {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.status-open           { background-color: #e8f5e9; color: #2e7d32; }
+.status-under-review   { background-color: #e3f2fd; color: #1565c0; }
+.status-in-progress    { background-color: #fff8e1; color: #f57f17; }
+.status-resolved       { background-color: #f3e5f5; color: #6a1b9a; }

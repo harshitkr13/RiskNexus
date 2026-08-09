@@ -1,11 +1,11 @@
 // src/pages/RisksPage.js
-// Protected page — shows all risks created by the logged-in user.
+// Protected page — Employee's risk view.
+// Phase 5: Shows two sections:
+//   1. My Reported Risks (createdBy = me)
+//   2. Risks Assigned To Me (assignedTo = me)
 //
-// Flow:
-//   1. On load, fetch GET /api/risks with the JWT token.
-//   2. Display each risk in a list with View, Edit, Delete buttons.
-//   3. Delete uses window.confirm() for a confirmation dialog.
-//   4. "Report New Risk" button navigates to /risks/new.
+// The backend already applies this filter — both sets come back in one GET /api/risks call.
+// We split them in the component using the createdBy field.
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -13,17 +13,14 @@ import './RisksPage.css';
 
 function RisksPage() {
   const [risks, setRisks] = useState([]);
+  const [currentUserId, setCurrentUserId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const navigate = useNavigate();
 
-  // Runs once when the page loads
   useEffect(() => {
-    // Fetch all risks for the logged-in user
-    // Defined inside useEffect so the empty [] dependency array is valid —
-    // the function only ever needs to run once on mount.
-    const fetchRisks = async () => {
+    const fetchData = async () => {
       const token = localStorage.getItem('token');
 
       if (!token) {
@@ -32,22 +29,28 @@ function RisksPage() {
       }
 
       try {
-        const response = await fetch('http://localhost:5000/api/risks', {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        });
+        // Fetch both current user info and risks in parallel
+        const [userRes, risksRes] = await Promise.all([
+          fetch('http://localhost:5000/api/auth/me', {
+            headers: { 'Authorization': `Bearer ${token}` },
+          }),
+          fetch('http://localhost:5000/api/risks', {
+            headers: { 'Authorization': `Bearer ${token}` },
+          }),
+        ]);
 
-        const data = await response.json();
+        const userData = await userRes.json();
+        const risksData = await risksRes.json();
 
-        if (!response.ok) {
-          setError(data.message || 'Failed to fetch risks.');
+        if (!risksRes.ok) {
+          setError(risksData.message || 'Failed to fetch risks.');
           setLoading(false);
           return;
         }
 
-        setRisks(data);
+        // Store the current user's ID so we can split risks into two groups
+        setCurrentUserId(userData._id);
+        setRisks(risksData);
         setLoading(false);
       } catch (err) {
         setError('Could not connect to the server.');
@@ -55,12 +58,11 @@ function RisksPage() {
       }
     };
 
-    fetchRisks();
-  }, [navigate]); // navigate is stable (never changes), so this still runs only once
+    fetchData();
+  }, [navigate]);
 
-  // Handle delete button click
+  // Handle delete
   const handleDelete = async (riskId) => {
-    // Ask the user for confirmation before deleting
     const confirmed = window.confirm('Are you sure you want to delete this risk?');
     if (!confirmed) return;
 
@@ -69,9 +71,7 @@ function RisksPage() {
     try {
       const response = await fetch(`http://localhost:5000/api/risks/${riskId}`, {
         method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
+        headers: { 'Authorization': `Bearer ${token}` },
       });
 
       const data = await response.json();
@@ -81,14 +81,12 @@ function RisksPage() {
         return;
       }
 
-      // Remove the deleted risk from the list without refetching
       setRisks(risks.filter((risk) => risk._id !== riskId));
     } catch (err) {
       alert('Could not connect to the server.');
     }
   };
 
-  // Format the date stored in MongoDB into a readable string
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-IN', {
       year: 'numeric',
@@ -100,6 +98,85 @@ function RisksPage() {
   if (loading) {
     return <div className="risks-container"><p>Loading risks...</p></div>;
   }
+
+  // Split into two groups based on whether the current user created the risk
+  const myReported = risks.filter(
+    (r) => r.createdBy && r.createdBy._id === currentUserId
+  );
+  const assignedToMe = risks.filter(
+    (r) => r.assignedTo && r.assignedTo._id === currentUserId
+  );
+
+  // Renders a table of risks; canEdit controls whether Edit/Delete buttons appear
+  const renderTable = (list, canEdit) => {
+    if (list.length === 0) {
+      return <p className="risks-empty-msg">None yet.</p>;
+    }
+
+    return (
+      <div className="risks-table-wrapper">
+        <table className="risks-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Score</th>
+              <th>Level</th>
+              <th>Status</th>
+              <th>Reported On</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((risk) => (
+              <tr key={risk._id}>
+                <td>{risk.title}</td>
+                <td>{risk.category}</td>
+                <td><strong>{risk.score !== undefined ? risk.score : '—'}</strong></td>
+                <td>
+                  {risk.level ? (
+                    <span className={`level-badge level-${risk.level.toLowerCase()}`}>
+                      {risk.level}
+                    </span>
+                  ) : '—'}
+                </td>
+                <td>
+                  <span className={`status-badge status-${risk.status.toLowerCase().replace(' ', '-')}`}>
+                    {risk.status}
+                  </span>
+                </td>
+                <td>{formatDate(risk.createdAt)}</td>
+                <td className="action-buttons">
+                  <button
+                    onClick={() => navigate(`/risks/${risk._id}`)}
+                    className="btn-view"
+                  >
+                    View
+                  </button>
+                  {canEdit && (
+                    <>
+                      <button
+                        onClick={() => navigate(`/risks/${risk._id}/edit`)}
+                        className="btn-edit"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDelete(risk._id)}
+                        className="btn-delete"
+                      >
+                        Delete
+                      </button>
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
 
   return (
     <div className="risks-container">
@@ -117,72 +194,24 @@ function RisksPage() {
 
       {error && <p className="risks-error">{error}</p>}
 
-      {risks.length === 0 ? (
-        <div className="risks-empty">
-          <p>No risks reported yet.</p>
-          <Link to="/risks/new">Report your first risk</Link>
-        </div>
-      ) : (
-        <div className="risks-table-wrapper">
-          <table className="risks-table">
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Category</th>
-                <th>Likelihood</th>
-                <th>Impact</th>
-                <th>Score</th>
-                <th>Level</th>
-                <th>Status</th>
-                <th>Reported On</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {risks.map((risk) => (
-                <tr key={risk._id}>
-                  <td>{risk.title}</td>
-                  <td>{risk.category}</td>
-                  <td>{risk.likelihood}</td>
-                  <td>{risk.impact}</td>
-                  <td><strong>{risk.score !== undefined ? risk.score : '—'}</strong></td>
-                  <td>
-                    {risk.level ? (
-                      <span className={`level-badge level-${risk.level.toLowerCase()}`}>
-                        {risk.level}
-                      </span>
-                    ) : '—'}
-                  </td>
-                  <td>
-                    <span className="status-badge">{risk.status}</span>
-                  </td>
-                  <td>{formatDate(risk.createdAt)}</td>
-                  <td className="action-buttons">
-                    <button
-                      onClick={() => navigate(`/risks/${risk._id}`)}
-                      className="btn-view"
-                    >
-                      View
-                    </button>
-                    <button
-                      onClick={() => navigate(`/risks/${risk._id}/edit`)}
-                      className="btn-edit"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(risk._id)}
-                      className="btn-delete"
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {/* Section 1: Risks I reported */}
+      <section className="risks-section">
+        <h2 className="risks-section-title">My Reported Risks</h2>
+        {myReported.length === 0 ? (
+          <div className="risks-empty">
+            <p>You haven't reported any risks yet.</p>
+            <Link to="/risks/new">Report your first risk</Link>
+          </div>
+        ) : (
+          renderTable(myReported, true) // canEdit = true
+        )}
+      </section>
+
+      {/* Section 2: Risks assigned to me */}
+      <section className="risks-section">
+        <h2 className="risks-section-title">Risks Assigned To Me</h2>
+        {renderTable(assignedToMe, false)} {/* canEdit = false — can only View */}
+      </section>
     </div>
   );
 }
