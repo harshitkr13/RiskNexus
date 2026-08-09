@@ -1,6 +1,6 @@
 # RiskFlow — Enterprise Risk Management System
 
-A full-stack MERN application where employees report organizational risks and managers review, assign, track, and resolve them through a structured workflow — with an AI/ML layer planned for future phases.
+A full-stack MERN application where employees report organizational risks and managers review, assign, track, and resolve them through a structured workflow — now with an integrated ML layer that provides predictive risk escalation assessment for managers.
 
 ---
 
@@ -60,8 +60,9 @@ The project prioritizes:
 | Database | MongoDB Atlas, Mongoose |
 | Authentication | JSON Web Token (JWT), bcryptjs |
 | HTTP Client | Browser Fetch API |
+| ML Service | Python 3, Flask, scikit-learn, pandas, joblib |
 
-No Axios. No Redux. No TypeScript. No Tailwind. No AI/ML yet (planned for Phase 7+).
+No Axios. No Redux. No TypeScript. No Tailwind.
 
 ---
 
@@ -79,26 +80,39 @@ RiskNexus/
 │           ├── LoginPage.js          # User login
 │           ├── DashboardPage.js      # Employee dashboard (redirects manager)
 │           ├── RisksPage.js          # Employee: My Reported + Assigned To Me
-│           ├── NewRiskPage.js        # Create new risk form
-│           ├── RiskDetailsPage.js    # View a single risk (any role)
+│           ├── NewRiskPage.js        # Create new risk form (incl. ML fields)
+│           ├── RiskDetailsPage.js    # View a single risk + ML assessment (manager)
 │           ├── EditRiskPage.js       # Edit an existing risk (owner only)
 │           ├── ManagerDashboardPage.js  # Manager overview dashboard
 │           └── ManagerRisksPage.js   # Manager: full risk table with assign/status
 │
-└── server/                           # Express backend
-    ├── server.js                     # Entry point
-    ├── config/
-    │   └── db.js                     # MongoDB connection
-    ├── middleware/
-    │   └── auth.js                   # JWT middleware (protect + requireManager)
-    ├── models/
-    │   ├── User.js                   # User schema (name, email, password, role)
-    │   └── Risk.js                   # Risk schema (all fields incl. score, level, assignedTo)
-    └── routes/
-        ├── auth.js                   # /api/auth  — register, login, me
-        ├── risks.js                  # /api/risks — CRUD + assign + status + summary
-        ├── users.js                  # /api/users — manager-only employee list
-        └── health.js                 # /api/health — server health check
+├── server/                           # Express backend
+│   ├── server.js                     # Entry point
+│   ├── config/
+│   │   └── db.js                     # MongoDB connection
+│   ├── middleware/
+│   │   └── auth.js                   # JWT middleware (protect + requireManager)
+│   ├── models/
+│   │   ├── User.js                   # User schema (name, email, password, role)
+│   │   └── Risk.js                   # Risk schema (all fields incl. ML feature fields)
+│   └── routes/
+│       ├── auth.js                   # /api/auth  — register, login, me
+│       ├── risks.js                  # /api/risks — CRUD + assign + status + summary + ML
+│       ├── users.js                  # /api/users — manager-only employee list
+│       └── health.js                 # /api/health — server health check
+│
+└── ml/                               # Python ML layer
+    ├── data/
+    │   └── riskflow_ml_dataset_cleaned.csv  # Cleaned synthetic dataset
+    ├── results/
+    │   ├── model_report.txt                 # Evaluation metrics report
+    │   ├── feature_importance.png            # Feature importance chart
+    │   ├── decision_tree_confusion_matrix.png
+    │   └── random_forest_confusion_matrix.png
+    ├── train_model.py                # Training and evaluation pipeline
+    ├── predict.py                    # Flask prediction service (port 5001)
+    ├── risk_priority_model.pkl       # Trained DecisionTreeClassifier pipeline
+    └── requirements.txt              # Python dependencies
 ```
 
 ---
@@ -155,13 +169,46 @@ RiskNexus/
 - Displays: Critical, High, Medium, Low risk counts with CSS-only proportional bars
 - Recent Risks table showing the 5 most recently reported risks
 - All counts are calculated on the backend — no counting logic in React
-- No AI or ML in the current implementation
 
 ### ✅ Landing Page & Navigation
 - Professional landing page with navbar, hero section, and features overview
 - Role-based navbar: employees see **My Risks / Report Risk**; managers see **Manage Risks**
 - Login redirects managers to `/manager/dashboard`, employees to the employee dashboard
 - Logout redirects to the landing page
+
+### ✅ Phase 7A — ML Dataset Preparation
+- Created a structured **synthetic** risk dataset for initial ML experimentation
+- The dataset contains risk-related features: `category`, `likelihood`, `impact`, `affectedUsers`, `financialImpact`, `regulatoryImpact`, `detectionDifficulty`, `previousIncidents`
+- **Target column:** `escalated` (binary classification — 1 = Escalated, 0 = Not Escalated)
+- Dataset was cleaned and normalized into `riskflow_ml_dataset_cleaned.csv`
+- **Important:** This is an initial synthetic dataset created for model development. It is not production data. As RiskFlow is used in production, real risk records will accumulate and can replace the synthetic data in future retraining.
+
+### ✅ Phase 7B — ML Model Training & Evaluation
+- Trained a **DecisionTreeClassifier** using a scikit-learn Pipeline with `OneHotEncoder` for the `category` feature
+- The selected model is saved as `ml/risk_priority_model.pkl`
+- Train/test split: 80/20 with stratification and `class_weight="balanced"` to handle class imbalance
+- **Feature design decisions:**
+  - `score` and `level` were **intentionally excluded** as ML features because they are deterministically derived from `likelihood × impact` — including them would make the model learn a trivial relationship instead of discovering independent patterns
+  - `status` was **excluded** because it would cause **data leakage** — the status of a risk (e.g., Resolved) is only known after the escalation decision has already been made
+  - `recordId`, `title`, and `description` were excluded as they are identifiers/free-text, not structured ML features
+- **Limitations:** The current model is trained on a small synthetic dataset (~150 records). Prediction accuracy will improve when retrained on real production data with more records and natural distributions.
+
+### ✅ Phase 7C — ML Integration into RiskFlow
+- Created a **Python Flask prediction service** (`ml/predict.py`) running on port **5001**
+- The Flask service loads the trained `risk_priority_model.pkl` pipeline once at startup and exposes `POST /predict`
+- The **Node.js/Express backend** communicates with the Python ML service — React never calls Python directly
+- Added a **manager-only ML prediction endpoint**: `GET /api/risks/:id/ml-prediction`
+  - Protected by `protect` middleware (JWT validation — returns `401` if unauthenticated)
+  - Protected by `requireManager` middleware (role check — returns `403` if employee)
+- The **ML Risk Assessment** section on the Risk Details page is **visible only to managers**
+  - Employees do not see the ML section in the UI
+  - Even if an employee directly calls the API, the backend returns `403 Access denied. Managers only.`
+- The ML assessment requires an **explicit button click** ("Generate ML Assessment") — it does not run automatically on page load
+- The existing **`Likelihood × Impact` rule-based score remains completely unchanged** — ML prediction is an additional managerial signal and does **NOT** replace the rule-based risk score
+- **Graceful failure:** If the Python ML service is unavailable, the application continues to function normally. Managers see "ML prediction service is currently unavailable" instead of a crash
+- Old risks created before Phase 7C that lack the new ML fields will show "ML assessment unavailable for this risk. Please edit this risk and provide all required ML information."
+- The **DecisionTreeClassifier model was not retrained** during Phase 7C — the same `.pkl` artifact from Phase 7B is used
+- Five new optional fields were added to the Risk schema: `affectedUsers`, `financialImpact`, `regulatoryImpact`, `detectionDifficulty`, `previousIncidents`
 
 ---
 
@@ -195,6 +242,7 @@ Status is controlled exclusively by managers via `PUT /api/risks/:id/status`. Em
 ### Prerequisites
 
 - Node.js (v18 or higher)
+- Python 3.10 or higher
 - A MongoDB Atlas account and cluster
 - Git
 
@@ -211,7 +259,7 @@ cd RiskNexus
 cd server
 npm install
 cp .env.example .env
-# Edit .env with your MongoDB URI and JWT secret
+# Edit .env with your MongoDB URI, JWT secret, and ML_SERVICE_URL
 npm run dev
 ```
 
@@ -227,7 +275,19 @@ npm start
 
 The React app runs on **http://localhost:3000**
 
-### 4. Create a manager account (for testing)
+### 4. Set up the ML service
+
+```bash
+cd ml
+pip install -r requirements.txt
+python predict.py
+```
+
+The Flask ML service runs on **http://localhost:5001**
+
+> The ML service is optional — the MERN application works without it. Managers will see a "service unavailable" message for ML predictions if it is not running.
+
+### 5. Create a manager account (for testing)
 
 Since public registration always creates an employee account:
 
@@ -247,6 +307,7 @@ Create `server/.env` with:
 PORT=5000
 MONGO_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/riskflow?retryWrites=true&w=majority
 JWT_SECRET=your_strong_random_secret_key_here
+ML_SERVICE_URL=http://localhost:5001
 ```
 
 | Variable | Description |
@@ -254,6 +315,7 @@ JWT_SECRET=your_strong_random_secret_key_here
 | `PORT` | Port the Express server listens on (default: 5000) |
 | `MONGO_URI` | MongoDB Atlas connection string |
 | `JWT_SECRET` | Secret key used to sign and verify JWT tokens |
+| `ML_SERVICE_URL` | URL of the Python Flask ML prediction service (default: `http://localhost:5001`) |
 
 > ⚠️ Never commit your `.env` file. It is already in `.gitignore`.
 
@@ -277,11 +339,12 @@ All risk routes require `Authorization: Bearer <token>`.
 |---|---|---|---|
 | `GET` | `/api/risks/summary` | Manager | Aggregate counts by status and level |
 | `GET` | `/api/risks` | Any | Manager: all risks. Employee: own + assigned |
-| `POST` | `/api/risks` | Any | Create a new risk |
+| `POST` | `/api/risks` | Any | Create a new risk (incl. ML feature fields) |
 | `GET` | `/api/risks/:id` | Any | View a risk (manager: any; employee: own/assigned) |
-| `PUT` | `/api/risks/:id` | Employee (owner) | Edit title, description, category, likelihood, impact |
+| `PUT` | `/api/risks/:id` | Employee (owner) | Edit risk fields including ML feature fields |
 | `PUT` | `/api/risks/:id/assign` | Manager | Assign risk to employee (sets status → Under Review) |
 | `PUT` | `/api/risks/:id/status` | Manager | Update risk status |
+| `GET` | `/api/risks/:id/ml-prediction` | Manager | Get ML escalation prediction from Python service |
 | `DELETE` | `/api/risks/:id` | Owner or Manager | Delete a risk |
 
 ### Users — `/api/users`
@@ -331,22 +394,22 @@ const calculateRiskScore = (likelihood, impact) => {
 | Phase 4 | ✅ Complete | Deterministic risk scoring (Likelihood × Impact) |
 | Phase 5 | ✅ Complete | Employee/Manager workflow, RBAC, assignment, status lifecycle |
 | Phase 6 | ✅ Complete | Manager dashboard with summary stats and recent risks |
-| Phase 7 | 🔜 Planned | ML Risk Prediction (predictive priority / escalation probability) |
-| Phase 8 | 🔜 Planned | Generative AI (risk summaries and mitigation suggestions) |
+| Phase 7A | ✅ Complete | ML dataset preparation (synthetic risk dataset, cleaning, feature selection) |
+| Phase 7B | ✅ Complete | ML model training and evaluation (DecisionTreeClassifier selected) |
+| Phase 7C | ✅ Complete | ML integration (Flask service, manager-only endpoint, frontend) |
+| Phase 8 | 🔜 Planned | Generative AI Risk Summaries & Mitigation Suggestions |
 | Phase 9 | 🔜 Planned | Integration, UX polish, search and filtering |
 | Phase 10 | 🔜 Planned | Testing, security hardening, and deployment |
 
 ---
 
-## Future AI / ML Roadmap
+## Implemented AI / ML Layer
 
-> The following features are **planned** and have **not been implemented yet**.
+### Phase 7 — ML Risk Prediction (COMPLETE)
 
-### Phase 7 — ML Risk Prediction
+The ML layer provides a **separate predictive assessment** for managers alongside the existing rule-based score.
 
-The ML layer will provide a **separate predictive assessment** for managers alongside the existing rule-based score.
-
-**Important:** ML will NOT replace `Likelihood × Impact`. The two systems serve different purposes:
+**Important:** ML does NOT replace `Likelihood × Impact`. The two systems serve different purposes:
 
 | Layer | Purpose | Example |
 |---|---|---|
@@ -355,29 +418,35 @@ The ML layer will provide a **separate predictive assessment** for managers alon
 
 #### Data Strategy
 
-| Stage | Description |
-|---|---|
-| Stage 1 | Generate a structured **synthetic** historical risk dataset (~100–200 records) programmatically |
-| Stage 2 | Seed the synthetic data into MongoDB via a script |
-| Stage 3 | Train and evaluate an ML model using the synthetic dataset |
-| Stage 4 | As RiskFlow is used in production, real risk records accumulate in MongoDB |
-| Stage 5 | Real application data becomes the primary source for future model retraining |
+| Stage | Status | Description |
+|---|---|---|
+| Stage 1 | ✅ Done | Generated a structured **synthetic** risk dataset (~150 records) |
+| Stage 2 | ✅ Done | Cleaned dataset: normalized categories, selected ML features, exported CSV |
+| Stage 3 | ✅ Done | Trained and evaluated DecisionTreeClassifier; saved as `risk_priority_model.pkl` |
+| Stage 4 | 🔜 Future | As RiskFlow is used in production, real risk records accumulate in MongoDB |
+| Stage 5 | 🔜 Future | Real application data becomes the primary source for future model retraining |
 
-> The initial dataset is explicitly **SYNTHETIC DATA** — it is not real-world organizational data.
+> The current dataset is explicitly **SYNTHETIC DATA** — it is not real-world organizational data. Model accuracy will improve when retrained on real production data.
 
-#### Planned ML Stack
+#### ML Stack
 
-- **Python** — model training and evaluation
+- **Python 3** — model training, evaluation, and prediction service
+- **Flask** — lightweight HTTP server for the prediction endpoint
 - **pandas** — data loading and preprocessing
-- **scikit-learn** — model training and evaluation
+- **scikit-learn** — model training (DecisionTreeClassifier pipeline with OneHotEncoder)
+- **joblib** — model serialization/deserialization
 
-The exact model will be selected during Phase 7 based on the dataset and evaluation results. Simple, interpretable models (e.g., Decision Tree, Random Forest) are preferred.
+The **DecisionTreeClassifier** was selected based on comparative evaluation against Random Forest. Simple, interpretable models were preferred.
 
-ML predictions will initially be **visible to managers only**. Employees will not see ML output.
+ML predictions are **visible to managers only**. Employees cannot see ML output.
 
 ---
 
-### Phase 8 — Generative AI
+## Future AI / ML Roadmap
+
+> The following features are **planned** and have **not been implemented yet**.
+
+### Phase 8 — Generative AI Risk Summaries & Mitigation Suggestions
 
 Generative AI will produce human-readable risk summaries and recommended mitigation actions for managers.
 
@@ -397,7 +466,7 @@ AI output will initially be **visible to managers only**.
 
 ---
 
-### Overall Planned Architecture
+### Overall Architecture
 
 ```
 RiskFlow
@@ -408,9 +477,10 @@ RiskFlow
 │      └── Likelihood × Impact → Score → Level
 │           Transparent, deterministic, always present
 │
-├── ML Layer (Phase 7 — PLANNED)
-│      └── Predictive Risk Priority / Escalation Probability
-│           Trained on historical risk data
+├── ML Layer (Phase 7) ✅
+│      └── DecisionTreeClassifier → Escalation Probability
+│           Python Flask service on port 5001
+│           Manager-only, on-demand via button click
 │
 └── Generative AI Layer (Phase 8 — PLANNED)
        ├── Human-readable Risk Summary
