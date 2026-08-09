@@ -3,15 +3,16 @@
 // Sets up React Router with all application routes.
 //
 // Routes:
-//   /                → LandingPage (redirects to /dashboard if logged in)
-//   /register        → RegisterPage
-//   /login           → LoginPage
-//   /dashboard       → DashboardPage       (protected — any role)
-//   /risks           → RisksPage           (protected — employee)
-//   /risks/new       → NewRiskPage         (protected — employee)
-//   /risks/:id       → RiskDetailsPage     (protected — any role)
-//   /risks/:id/edit  → EditRiskPage        (protected — employee, owner only)
-//   /manager/risks   → ManagerRisksPage    (protected — manager only)
+//   /                     → LandingPage (redirects to /dashboard if logged in)
+//   /register             → RegisterPage
+//   /login                → LoginPage
+//   /dashboard            → DashboardPage        (protected — redirects manager to /manager/dashboard)
+//   /risks                → RisksPage            (protected — employee)
+//   /risks/new            → NewRiskPage          (protected — employee)
+//   /risks/:id            → RiskDetailsPage      (protected — any role)
+//   /risks/:id/edit       → EditRiskPage         (protected — employee, owner only)
+//   /manager/dashboard    → ManagerDashboardPage (protected — manager only)
+//   /manager/risks        → ManagerRisksPage     (protected — manager only)
 
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
@@ -25,6 +26,7 @@ import NewRiskPage from './pages/NewRiskPage';
 import RiskDetailsPage from './pages/RiskDetailsPage';
 import EditRiskPage from './pages/EditRiskPage';
 import ManagerRisksPage from './pages/ManagerRisksPage';
+import ManagerDashboardPage from './pages/ManagerDashboardPage';
 
 // ─── PrivateRoute ─────────────────────────────────────────────────────────────
 // Redirects to /login if the user is not logged in (no token in localStorage).
@@ -84,7 +86,8 @@ function App() {
         <Route path="/risks/new" element={<PrivateRoute><NewRiskPage /></PrivateRoute>} />
         <Route path="/risks/:id/edit" element={<PrivateRoute><EditRiskPage /></PrivateRoute>} />
 
-        {/* Manager-only route */}
+        {/* Manager-only routes */}
+        <Route path="/manager/dashboard" element={<ManagerRoute><ManagerDashboardPage /></ManagerRoute>} />
         <Route path="/manager/risks" element={<ManagerRoute><ManagerRisksPage /></ManagerRoute>} />
       </Routes>
     </BrowserRouter>

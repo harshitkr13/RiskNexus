@@ -1,0 +1,286 @@
+/* src/pages/ManagerDashboardPage.css */
+/* Styles for the Manager Dashboard page (Phase 6) */
+
+/* ── Page wrapper ────────────────────────────────────────────────── */
+.mgr-dash-page {
+  min-height: 100vh;
+  background-color: #f5f6fa;
+}
+
+.mgr-dash-loading,
+.mgr-dash-error {
+  padding: 40px;
+  text-align: center;
+  color: #666;
+}
+
+.mgr-dash-error {
+  color: #c0392b;
+}
+
+/* ── Main content area ───────────────────────────────────────────── */
+.mgr-dash-main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 36px 24px 60px;
+}
+
+/* ── Heading ─────────────────────────────────────────────────────── */
+.mgr-dash-heading {
+  margin-bottom: 32px;
+}
+
+.mgr-dash-heading h1 {
+  font-size: 1.8rem;
+  color: #2c3e50;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.mgr-dash-subtitle {
+  color: #7f8c8d;
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+/* ── Stat Cards Grid ─────────────────────────────────────────────── */
+.mgr-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 768px) {
+  .mgr-stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.mgr-stat-card {
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 24px 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  border-left: 4px solid transparent;
+}
+
+.mgr-stat-number {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: #2c3e50;
+  line-height: 1;
+}
+
+.mgr-stat-label {
+  font-size: 0.85rem;
+  color: #7f8c8d;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Card accent colours */
+.mgr-stat-total     { border-left-color: #2c3e50; }
+.mgr-stat-open      { border-left-color: #27ae60; }
+.mgr-stat-inprogress{ border-left-color: #f39c12; }
+.mgr-stat-resolved  { border-left-color: #8e44ad; }
+
+/* ── Under Review secondary row ─────────────────────────────────── */
+.mgr-under-review-row {
+  background-color: #e3f2fd;
+  border-radius: 6px;
+  padding: 10px 20px;
+  margin-bottom: 36px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mgr-under-review-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1565c0;
+}
+
+.mgr-under-review-count {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #1565c0;
+}
+
+/* ── Section titles ──────────────────────────────────────────────── */
+.mgr-section-title {
+  font-size: 1.15rem;
+  color: #2c3e50;
+  font-weight: 700;
+  margin-bottom: 18px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+/* ── Severity bars ───────────────────────────────────────────────── */
+.mgr-severity-section {
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+  margin-bottom: 32px;
+}
+
+.mgr-severity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mgr-severity-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mgr-severity-label {
+  width: 72px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* Label colours matching level badges */
+.level-critical-text { color: #b71c1c; }
+.level-high-text     { color: #e65100; }
+.level-medium-text   { color: #f57f17; }
+.level-low-text      { color: #2e7d32; }
+
+.mgr-bar-track {
+  flex: 1;
+  height: 12px;
+  background-color: #f0f0f0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.mgr-bar {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.4s ease;
+  min-width: 4px; /* so a bar is always visible even for count=1 */
+}
+
+.mgr-bar-critical { background-color: #e53935; }
+.mgr-bar-high     { background-color: #ef6c00; }
+.mgr-bar-medium   { background-color: #f9a825; }
+.mgr-bar-low      { background-color: #43a047; }
+
+.mgr-severity-count {
+  width: 28px;
+  text-align: right;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #2c3e50;
+  flex-shrink: 0;
+}
+
+/* ── Recent Risks table ──────────────────────────────────────────── */
+.mgr-recent-section {
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+}
+
+.mgr-empty {
+  color: #999;
+  font-style: italic;
+  font-size: 0.9rem;
+}
+
+.mgr-recent-table-wrapper {
+  overflow-x: auto;
+  margin-bottom: 18px;
+}
+
+.mgr-recent-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mgr-recent-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #7f8c8d;
+  border-bottom: 2px solid #f0f0f0;
+}
+
+.mgr-recent-table td {
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  color: #333;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.mgr-recent-row {
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.mgr-recent-row:hover {
+  background-color: #f9f9f9;
+}
+
+.mgr-recent-title {
+  font-weight: 600;
+  color: #2980b9;
+}
+
+/* ── View All button ─────────────────────────────────────────────── */
+.mgr-view-all-btn {
+  padding: 9px 20px;
+  background-color: transparent;
+  border: 2px solid #2c3e50;
+  color: #2c3e50;
+  border-radius: 4px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.mgr-view-all-btn:hover {
+  background-color: #2c3e50;
+  color: #fff;
+}
+
+/* ── Shared level + status badges ────────────────────────────────── */
+.level-badge {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.level-low      { background-color: #e8f5e9; color: #2e7d32; }
+.level-medium   { background-color: #fff8e1; color: #f57f17; }
+.level-high     { background-color: #fff3e0; color: #e65100; }
+.level-critical { background-color: #fde8e8; color: #b71c1c; }
+
+.status-badge {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.status-open         { background-color: #e8f5e9; color: #2e7d32; }
+.status-under-review { background-color: #e3f2fd; color: #1565c0; }
+.status-in-progress  { background-color: #fff8e1; color: #f57f17; }
+.status-resolved     { background-color: #f3e5f5; color: #6a1b9a; }

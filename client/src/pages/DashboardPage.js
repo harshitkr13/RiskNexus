@@ -44,6 +44,12 @@ function DashboardPage() {
         }
 
         setUser(data);
+
+        // Phase 6: managers get their own dedicated dashboard
+        if (data.role === 'manager') {
+          navigate('/manager/dashboard');
+          return;
+        }
       } catch (err) {
         setError('Could not connect to the server.');
       }

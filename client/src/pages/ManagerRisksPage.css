@@ -1,6 +1,11 @@
 /* src/pages/ManagerRisksPage.css */
 /* Styles for the Manager Risks page */
 
+.manager-page {
+  min-height: 100vh;
+  background-color: #f5f6fa;
+}
+
 .manager-container {
   max-width: 1200px;
   margin: 40px auto;

@@ -78,6 +78,49 @@ router.post('/', async (req, res) => {
   }
 });
 
+// ─── GET /api/risks/summary ───────────────────────────────────────────────────
+// MANAGER ONLY — returns aggregate counts by status and level.
+// This route MUST be registered before /:id so Express does not try to
+// interpret the string "summary" as a MongoDB ObjectId.
+//
+// The backend calculates all counts using countDocuments — no data is
+// fetched into memory and no calculation happens in React.
+router.get('/summary', requireManager, async (req, res) => {
+  try {
+    // Run all count queries in parallel using Promise.all for efficiency
+    const [
+      total,
+      open,
+      underReview,
+      inProgress,
+      resolved,
+      critical,
+      high,
+      medium,
+      low,
+    ] = await Promise.all([
+      Risk.countDocuments(),
+      Risk.countDocuments({ status: 'Open' }),
+      Risk.countDocuments({ status: 'Under Review' }),
+      Risk.countDocuments({ status: 'In Progress' }),
+      Risk.countDocuments({ status: 'Resolved' }),
+      Risk.countDocuments({ level: 'Critical' }),
+      Risk.countDocuments({ level: 'High' }),
+      Risk.countDocuments({ level: 'Medium' }),
+      Risk.countDocuments({ level: 'Low' }),
+    ]);
+
+    res.json({
+      total,
+      status: { open, underReview, inProgress, resolved },
+      level: { critical, high, medium, low },
+    });
+  } catch (error) {
+    console.error('Summary error:', error.message);
+    res.status(500).json({ message: 'Server error while loading summary.' });
+  }
+});
+
 // ─── GET /api/risks ───────────────────────────────────────────────────────────
 // Phase 5: Role-based filtering
 //
@@ -86,6 +129,7 @@ router.post('/', async (req, res) => {
 //
 // Both cases populate createdBy and assignedTo with name + email (no password).
 router.get('/', async (req, res) => {
+
   try {
     let risks;
 

@@ -1,0 +1,276 @@
+// src/pages/ManagerDashboardPage.js
+// Protected page — only accessible to users with role "manager".
+// Phase 6: Displays an overview of all organizational risks.
+//
+// Data flow:
+//   1. Call GET /api/risks/summary → backend counts by status and level
+//   2. Call GET /api/risks         → get the 5 most recent risks for the table
+//   3. Display stat cards and severity bars using plain CSS
+
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import './ManagerDashboardPage.css';
+
+function ManagerDashboardPage() {
+  const [summary, setSummary] = useState(null);
+  const [recentRisks, setRecentRisks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    navigate('/');
+  };
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      const token = localStorage.getItem('token');
+
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      try {
+        // Fetch summary counts and all risks in parallel
+        const [summaryRes, risksRes] = await Promise.all([
+          fetch('http://localhost:5000/api/risks/summary', {
+            headers: { 'Authorization': `Bearer ${token}` },
+          }),
+          fetch('http://localhost:5000/api/risks', {
+            headers: { 'Authorization': `Bearer ${token}` },
+          }),
+        ]);
+
+        // If the user is not a manager, redirect away
+        if (summaryRes.status === 403) {
+          navigate('/dashboard');
+          return;
+        }
+
+        if (!summaryRes.ok || !risksRes.ok) {
+          setError('Unable to load dashboard data.');
+          setLoading(false);
+          return;
+        }
+
+        const summaryData = await summaryRes.json();
+        const risksData = await risksRes.json();
+
+        setSummary(summaryData);
+        // Show only the 5 most recent risks (API already sorts by newest first)
+        setRecentRisks(risksData.slice(0, 5));
+        setLoading(false);
+      } catch (err) {
+        setError('Unable to load dashboard data.');
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, [navigate]);
+
+  if (loading) {
+    return (
+      <div className="mgr-dash-page">
+        <p className="mgr-dash-loading">Loading dashboard...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="mgr-dash-page">
+        <p className="mgr-dash-error">{error}</p>
+      </div>
+    );
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+
+  // Calculate bar width percentage relative to total (capped at 100%)
+  const barWidth = (count) => {
+    if (!summary.total || summary.total === 0) return 0;
+    return Math.round((count / summary.total) * 100);
+  };
+
+  const formatDate = (dateString) =>
+    new Date(dateString).toLocaleDateString('en-IN', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+
+  return (
+    <div className="mgr-dash-page">
+
+      {/* ── Manager Navbar ──────────────────────────────────────────── */}
+      <nav className="app-nav">
+        <div className="app-nav-logo" onClick={() => navigate('/manager/dashboard')}>
+          RiskFlow
+        </div>
+        <div className="app-nav-links">
+          <button className="app-nav-btn active" onClick={() => navigate('/manager/dashboard')}>
+            Dashboard
+          </button>
+          <button className="app-nav-btn" onClick={() => navigate('/manager/risks')}>
+            Manage Risks
+          </button>
+          <button className="app-nav-btn app-nav-logout" onClick={handleLogout}>
+            Logout
+          </button>
+        </div>
+      </nav>
+
+      {/* ── Main Content ────────────────────────────────────────────── */}
+      <main className="mgr-dash-main">
+
+        {/* Page heading */}
+        <div className="mgr-dash-heading">
+          <h1>Risk Management Dashboard</h1>
+          <p className="mgr-dash-subtitle">Overview of organizational risks</p>
+        </div>
+
+        {/* ── Stat Cards Row ─────────────────────────────────────────── */}
+        <div className="mgr-stat-grid">
+          <div className="mgr-stat-card mgr-stat-total">
+            <span className="mgr-stat-number">{summary.total}</span>
+            <span className="mgr-stat-label">Total Risks</span>
+          </div>
+          <div className="mgr-stat-card mgr-stat-open">
+            <span className="mgr-stat-number">{summary.status.open}</span>
+            <span className="mgr-stat-label">Open</span>
+          </div>
+          <div className="mgr-stat-card mgr-stat-inprogress">
+            <span className="mgr-stat-number">{summary.status.inProgress}</span>
+            <span className="mgr-stat-label">In Progress</span>
+          </div>
+          <div className="mgr-stat-card mgr-stat-resolved">
+            <span className="mgr-stat-number">{summary.status.resolved}</span>
+            <span className="mgr-stat-label">Resolved</span>
+          </div>
+        </div>
+
+        {/* ── Under Review pill (secondary stat) ───────────────────── */}
+        <div className="mgr-under-review-row">
+          <span className="mgr-under-review-label">Under Review</span>
+          <span className="mgr-under-review-count">{summary.status.underReview}</span>
+        </div>
+
+        {/* ── Risk Severity Overview ─────────────────────────────────── */}
+        <section className="mgr-severity-section">
+          <h2 className="mgr-section-title">Risk Severity Overview</h2>
+          <div className="mgr-severity-list">
+
+            <div className="mgr-severity-row">
+              <span className="mgr-severity-label level-critical-text">Critical</span>
+              <div className="mgr-bar-track">
+                <div
+                  className="mgr-bar mgr-bar-critical"
+                  style={{ width: `${barWidth(summary.level.critical)}%` }}
+                />
+              </div>
+              <span className="mgr-severity-count">{summary.level.critical}</span>
+            </div>
+
+            <div className="mgr-severity-row">
+              <span className="mgr-severity-label level-high-text">High</span>
+              <div className="mgr-bar-track">
+                <div
+                  className="mgr-bar mgr-bar-high"
+                  style={{ width: `${barWidth(summary.level.high)}%` }}
+                />
+              </div>
+              <span className="mgr-severity-count">{summary.level.high}</span>
+            </div>
+
+            <div className="mgr-severity-row">
+              <span className="mgr-severity-label level-medium-text">Medium</span>
+              <div className="mgr-bar-track">
+                <div
+                  className="mgr-bar mgr-bar-medium"
+                  style={{ width: `${barWidth(summary.level.medium)}%` }}
+                />
+              </div>
+              <span className="mgr-severity-count">{summary.level.medium}</span>
+            </div>
+
+            <div className="mgr-severity-row">
+              <span className="mgr-severity-label level-low-text">Low</span>
+              <div className="mgr-bar-track">
+                <div
+                  className="mgr-bar mgr-bar-low"
+                  style={{ width: `${barWidth(summary.level.low)}%` }}
+                />
+              </div>
+              <span className="mgr-severity-count">{summary.level.low}</span>
+            </div>
+
+          </div>
+        </section>
+
+        {/* ── Recent Risks ───────────────────────────────────────────── */}
+        <section className="mgr-recent-section">
+          <h2 className="mgr-section-title">Recent Risks</h2>
+
+          {recentRisks.length === 0 ? (
+            <p className="mgr-empty">No risks reported yet.</p>
+          ) : (
+            <div className="mgr-recent-table-wrapper">
+              <table className="mgr-recent-table">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Score</th>
+                    <th>Level</th>
+                    <th>Status</th>
+                    <th>Reported On</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentRisks.map((risk) => (
+                    <tr
+                      key={risk._id}
+                      className="mgr-recent-row"
+                      onClick={() => navigate(`/risks/${risk._id}`)}
+                      title="View details"
+                    >
+                      <td className="mgr-recent-title">{risk.title}</td>
+                      <td>{risk.category}</td>
+                      <td><strong>{risk.score}</strong></td>
+                      <td>
+                        <span className={`level-badge level-${risk.level.toLowerCase()}`}>
+                          {risk.level}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`status-badge status-${risk.status.toLowerCase().replace(' ', '-')}`}>
+                          {risk.status}
+                        </span>
+                      </td>
+                      <td>{formatDate(risk.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Link to full risk table */}
+          <button
+            className="mgr-view-all-btn"
+            onClick={() => navigate('/manager/risks')}
+          >
+            View All Risks →
+          </button>
+        </section>
+
+      </main>
+    </div>
+  );
+}
+
+export default ManagerDashboardPage;

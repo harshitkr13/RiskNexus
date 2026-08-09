@@ -25,6 +25,11 @@ function ManagerRisksPage() {
 
   const navigate = useNavigate();
 
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    navigate('/');
+  };
+
   useEffect(() => {
     const fetchData = async () => {
       const token = localStorage.getItem('token');
@@ -151,15 +156,32 @@ function ManagerRisksPage() {
   }
 
   return (
-    <div className="manager-container">
-      <div className="manager-header">
-        <h1>Manage Risks</h1>
-        <button onClick={() => navigate('/dashboard')} className="btn-secondary">
-          Dashboard
-        </button>
-      </div>
+    <div className="manager-page">
 
-      {error && <p className="manager-error">{error}</p>}
+      {/* ── Manager Navbar ──────────────────────────────────────────── */}
+      <nav className="app-nav">
+        <div className="app-nav-logo" onClick={() => navigate('/manager/dashboard')}>
+          RiskFlow
+        </div>
+        <div className="app-nav-links">
+          <button className="app-nav-btn" onClick={() => navigate('/manager/dashboard')}>
+            Dashboard
+          </button>
+          <button className="app-nav-btn active" onClick={() => navigate('/manager/risks')}>
+            Manage Risks
+          </button>
+          <button className="app-nav-btn app-nav-logout" onClick={handleLogout}>
+            Logout
+          </button>
+        </div>
+      </nav>
+
+      <div className="manager-container">
+        <div className="manager-header">
+          <h1>Manage Risks</h1>
+        </div>
+
+        {error && <p className="manager-error">{error}</p>}
 
       {risks.length === 0 ? (
         <p className="manager-empty">No risks reported yet.</p>
@@ -263,6 +285,7 @@ function ManagerRisksPage() {
           </table>
         </div>
       )}
+      </div>
     </div>
   );
 }
