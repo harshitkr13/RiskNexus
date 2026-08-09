@@ -123,8 +123,8 @@
   border-bottom: 2px solid #e0e0e0;
 }
 
-/* ── Severity bars ───────────────────────────────────────────────── */
-.mgr-severity-section {
+/* ── Dashboard Card Sections ────────────────────────────────────── */
+.mgr-dashboard-section {
   background-color: #fff;
   border-radius: 8px;
   padding: 24px;
@@ -148,6 +148,14 @@
   width: 72px;
   font-size: 0.88rem;
   font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mgr-category-label {
+  width: 120px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #34495e;
   flex-shrink: 0;
 }
 
@@ -176,6 +184,7 @@
 .mgr-bar-high     { background-color: #ef6c00; }
 .mgr-bar-medium   { background-color: #f9a825; }
 .mgr-bar-low      { background-color: #43a047; }
+.mgr-bar-category { background-color: #3498db; }
 
 .mgr-severity-count {
   width: 28px;
@@ -186,12 +195,20 @@
   flex-shrink: 0;
 }
 
-/* ── Recent Risks table ──────────────────────────────────────────── */
-.mgr-recent-section {
-  background-color: #fff;
-  border-radius: 8px;
-  padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+.mgr-action-view-btn {
+  padding: 4px 10px;
+  background-color: #3498db;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.mgr-action-view-btn:hover {
+  background-color: #2980b9;
 }
 
 .mgr-empty {

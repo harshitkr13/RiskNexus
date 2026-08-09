@@ -8,8 +8,18 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './ManagerRisksPage.css';
 
-// Valid status options for the status dropdown
+// Valid status, category, and level options for filters
 const STATUS_OPTIONS = ['Open', 'Under Review', 'In Progress', 'Resolved'];
+const CATEGORY_OPTIONS = [
+  'Data Security',
+  'Financial',
+  'Operational',
+  'Compliance',
+  'Access Control',
+  'Process',
+  'Other',
+];
+const LEVEL_OPTIONS = ['Low', 'Medium', 'High', 'Critical'];
 
 function ManagerRisksPage() {
   const [risks, setRisks] = useState([]);
@@ -22,6 +32,12 @@ function ManagerRisksPage() {
   // statusSelections: { [riskId]: selectedStatus }
   const [assignSelections, setAssignSelections] = useState({});
   const [statusSelections, setStatusSelections] = useState({});
+
+  // Phase 9.1: Search and Filter states
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState('');
+  const [selectedLevel, setSelectedLevel] = useState('');
 
   const navigate = useNavigate();
 
@@ -151,6 +167,32 @@ function ManagerRisksPage() {
     }
   };
 
+  // ── Phase 9.1: Client-Side Search & Filter Logic ─────────────────────────────
+  const filteredRisks = risks.filter((risk) => {
+    // Title search (case-insensitive partial match)
+    const matchesSearch = risk.title
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase().trim());
+
+    // Category filter
+    const matchesCategory = selectedCategory === '' || risk.category === selectedCategory;
+
+    // Status filter
+    const matchesStatus = selectedStatus === '' || risk.status === selectedStatus;
+
+    // Level filter
+    const matchesLevel = selectedLevel === '' || risk.level === selectedLevel;
+
+    return matchesSearch && matchesCategory && matchesStatus && matchesLevel;
+  });
+
+  const handleClearFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('');
+    setSelectedStatus('');
+    setSelectedLevel('');
+  };
+
   if (loading) {
     return <div className="manager-container"><p>Loading risks...</p></div>;
   }
@@ -181,110 +223,180 @@ function ManagerRisksPage() {
           <h1>Manage Risks</h1>
         </div>
 
-        {error && <p className="manager-error">{error}</p>}
+        {error && <p class="manager-error">{error}</p>}
 
-      {risks.length === 0 ? (
-        <p className="manager-empty">No risks reported yet.</p>
-      ) : (
-        <div className="manager-table-wrapper">
-          <table className="manager-table">
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Category</th>
-                <th>Score</th>
-                <th>Level</th>
-                <th>Status</th>
-                <th>Reported By</th>
-                <th>Assigned To</th>
-                <th>Assign</th>
-                <th>Update Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {risks.map((risk) => (
-                <tr key={risk._id}>
-                  {/* Risk info */}
-                  <td>
-                    <span
-                      className="manager-risk-title"
-                      onClick={() => navigate(`/risks/${risk._id}`)}
-                      title="View details"
-                    >
-                      {risk.title}
-                    </span>
-                  </td>
-                  <td>{risk.category}</td>
-                  <td><strong>{risk.score}</strong></td>
-                  <td>
-                    <span className={`level-badge level-${risk.level.toLowerCase()}`}>
-                      {risk.level}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={`status-badge status-${risk.status.toLowerCase().replace(' ', '-')}`}>
-                      {risk.status}
-                    </span>
-                  </td>
-                  <td>{risk.createdBy ? risk.createdBy.name : '—'}</td>
-                  <td>{risk.assignedTo ? risk.assignedTo.name : <em>Unassigned</em>}</td>
+        {risks.length === 0 ? (
+          <p className="manager-empty">No risks reported yet.</p>
+        ) : (
+          <>
+            {/* ── Phase 9.1: Filter Bar ───────────────────────────────────────── */}
+            <div className="filter-bar">
+              <div className="filter-group filter-search">
+                <input
+                  type="text"
+                  placeholder="Search risks by title..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="filter-input"
+                />
+              </div>
 
-                  {/* Assign control */}
-                  <td className="manager-action-cell">
-                    <select
-                      value={assignSelections[risk._id] || ''}
-                      onChange={(e) =>
-                        setAssignSelections((prev) => ({
-                          ...prev,
-                          [risk._id]: e.target.value,
-                        }))
-                      }
-                      className="manager-select"
-                    >
-                      <option value="">-- Select Employee --</option>
-                      {employees.map((emp) => (
-                        <option key={emp._id} value={emp._id}>
-                          {emp.name}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      onClick={() => handleAssign(risk._id)}
-                      className="btn-assign"
-                    >
-                      Assign
-                    </button>
-                  </td>
+              <div className="filter-group">
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="filter-select"
+                >
+                  <option value="">All Categories</option>
+                  {CATEGORY_OPTIONS.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
 
-                  {/* Status update control */}
-                  <td className="manager-action-cell">
-                    <select
-                      value={statusSelections[risk._id] || risk.status}
-                      onChange={(e) =>
-                        setStatusSelections((prev) => ({
-                          ...prev,
-                          [risk._id]: e.target.value,
-                        }))
-                      }
-                      className="manager-select"
-                    >
-                      {STATUS_OPTIONS.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
-                    <button
-                      onClick={() => handleStatusUpdate(risk._id)}
-                      className="btn-status"
-                    >
-                      Update
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              <div className="filter-group">
+                <select
+                  value={selectedStatus}
+                  onChange={(e) => setSelectedStatus(e.target.value)}
+                  className="filter-select"
+                >
+                  <option value="">All Statuses</option>
+                  {STATUS_OPTIONS.map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="filter-group">
+                <select
+                  value={selectedLevel}
+                  onChange={(e) => setSelectedLevel(e.target.value)}
+                  className="filter-select"
+                >
+                  <option value="">All Levels</option>
+                  {LEVEL_OPTIONS.map((lvl) => (
+                    <option key={lvl} value={lvl}>{lvl}</option>
+                  ))}
+                </select>
+              </div>
+
+              {(searchQuery || selectedCategory || selectedStatus || selectedLevel) && (
+                <button onClick={handleClearFilters} className="btn-clear-filters">
+                  Clear Filters
+                </button>
+              )}
+            </div>
+
+            {/* ── Result Counter ────────────────────────────────────────────── */}
+            <div className="filter-results-counter">
+              Showing {filteredRisks.length} of {risks.length} risks
+            </div>
+
+            {/* ── Risk Table or Empty Filtered State ────────────────────────── */}
+            {filteredRisks.length === 0 ? (
+              <p className="manager-empty">No risks match your current filters.</p>
+            ) : (
+              <div className="manager-table-wrapper">
+                <table className="manager-table">
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Category</th>
+                      <th>Score</th>
+                      <th>Level</th>
+                      <th>Status</th>
+                      <th>Reported By</th>
+                      <th>Assigned To</th>
+                      <th>Assign</th>
+                      <th>Update Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredRisks.map((risk) => (
+                      <tr key={risk._id}>
+                        {/* Risk info */}
+                        <td>
+                          <span
+                            className="manager-risk-title"
+                            onClick={() => navigate(`/risks/${risk._id}`)}
+                            title="View details"
+                          >
+                            {risk.title}
+                          </span>
+                        </td>
+                        <td>{risk.category}</td>
+                        <td><strong>{risk.score}</strong></td>
+                        <td>
+                          <span className={`level-badge level-${risk.level.toLowerCase()}`}>
+                            {risk.level}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`status-badge status-${risk.status.toLowerCase().replace(' ', '-')}`}>
+                            {risk.status}
+                          </span>
+                        </td>
+                        <td>{risk.createdBy ? risk.createdBy.name : '—'}</td>
+                        <td>{risk.assignedTo ? risk.assignedTo.name : <em>Unassigned</em>}</td>
+
+                        {/* Assign control */}
+                        <td className="manager-action-cell">
+                          <select
+                            value={assignSelections[risk._id] || ''}
+                            onChange={(e) =>
+                              setAssignSelections((prev) => ({
+                                ...prev,
+                                [risk._id]: e.target.value,
+                              }))
+                            }
+                            className="manager-select"
+                          >
+                            <option value="">-- Select Employee --</option>
+                            {employees.map((emp) => (
+                              <option key={emp._id} value={emp._id}>
+                                {emp.name}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            onClick={() => handleAssign(risk._id)}
+                            className="btn-assign"
+                          >
+                            Assign
+                          </button>
+                        </td>
+
+                        {/* Status update control */}
+                        <td className="manager-action-cell">
+                          <select
+                            value={statusSelections[risk._id] || risk.status}
+                            onChange={(e) =>
+                              setStatusSelections((prev) => ({
+                                ...prev,
+                                [risk._id]: e.target.value,
+                              }))
+                            }
+                            className="manager-select"
+                          >
+                            {STATUS_OPTIONS.map((s) => (
+                              <option key={s} value={s}>{s}</option>
+                            ))}
+                          </select>
+                          <button
+                            onClick={() => handleStatusUpdate(risk._id)}
+                            className="btn-status"
+                          >
+                            Update
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );

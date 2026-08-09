@@ -162,134 +162,202 @@ function RiskDetailsPage() {
   return (
     <div className="details-container">
       <div className="details-card">
+        {/* Header */}
         <div className="details-header">
-          <h1>{risk.title}</h1>
-          <span className="status-badge">{risk.status}</span>
+          <div>
+            <h1>{risk.title}</h1>
+            <span className="details-reported-date">Reported on {formatDate(risk.createdAt)}</span>
+          </div>
+          <span className={`status-badge status-${risk.status ? risk.status.toLowerCase().replace(' ', '-') : 'open'}`}>
+            {risk.status}
+          </span>
         </div>
 
-        <div className="details-body">
-          <div className="detail-row">
-            <span className="detail-label">Description</span>
-            <span className="detail-value">{risk.description}</span>
-          </div>
-
-          <div className="detail-row">
-            <span className="detail-label">Category</span>
-            <span className="detail-value">{risk.category}</span>
-          </div>
-
-          <div className="detail-row">
-            <span className="detail-label">Likelihood</span>
-            <span className="detail-value">{risk.likelihood} / 5</span>
-          </div>
-
-          <div className="detail-row">
-            <span className="detail-label">Impact</span>
-            <span className="detail-value">{risk.impact} / 5</span>
-          </div>
-
-          <div className="detail-row">
-            <span className="detail-label">Risk Score</span>
-            <span className="detail-value">
-              <strong>{risk.score !== undefined ? risk.score : '—'}</strong>
-              <span className="detail-score-note"> (Likelihood × Impact)</span>
-            </span>
-          </div>
-
-          <div className="detail-row">
-            <span className="detail-label">Risk Level</span>
-            <span className="detail-value">
-              {risk.level ? (
-                <span className={`level-badge level-${risk.level.toLowerCase()}`}>
-                  {risk.level}
-                </span>
-              ) : '—'}
-            </span>
-          </div>
-
-          <div className="detail-row">
-            <span className="detail-label">Reported On</span>
-            <span className="detail-value">{formatDate(risk.createdAt)}</span>
-          </div>
-
-          <div className="detail-row">
-            <span className="detail-label">Assigned To</span>
-            <span className="detail-value">
-              {risk.assignedTo ? risk.assignedTo.name : 'Unassigned'}
-            </span>
+        {/* ── Section 1: Risk Information ──────────────────────────────────── */}
+        <div className="details-section">
+          <h2 className="section-title">Risk Information</h2>
+          <div className="details-grid">
+            <div className="detail-row full-width">
+              <span className="detail-label">Description</span>
+              <span className="detail-value">{risk.description}</span>
+            </div>
+            <div className="detail-row">
+              <span className="detail-label">Category</span>
+              <span className="detail-value">{risk.category}</span>
+            </div>
+            <div className="detail-row">
+              <span className="detail-label">Status</span>
+              <span className="detail-value">{risk.status}</span>
+            </div>
+            <div className="detail-row">
+              <span className="detail-label">Assigned To</span>
+              <span className="detail-value">
+                {risk.assignedTo ? risk.assignedTo.name : <em>Unassigned</em>}
+              </span>
+            </div>
           </div>
         </div>
 
+        {/* ── Section 2: Rule-Based Risk Evaluation ───────────────────────── */}
+        <div className="details-section section-rule-based">
+          <div className="section-header">
+            <h2 className="section-title">Rule-Based Risk Evaluation</h2>
+            <span className="badge-tag tag-rule">Rule-based assessment</span>
+          </div>
+          <p className="section-note">
+            Risk score is calculated using Likelihood × Impact.
+          </p>
+
+          <div className="details-grid grid-4">
+            <div className="detail-box">
+              <span className="detail-label">Likelihood</span>
+              <span className="detail-box-value">{risk.likelihood} / 5</span>
+            </div>
+
+            <div className="detail-box">
+              <span className="detail-label">Impact</span>
+              <span className="detail-box-value">{risk.impact} / 5</span>
+            </div>
+
+            <div className="detail-box">
+              <span className="detail-label">Risk Score</span>
+              <span className="detail-box-value score-highlight">
+                {risk.score !== undefined ? risk.score : '—'}
+              </span>
+            </div>
+
+            <div className="detail-box">
+              <span className="detail-label">Risk Level</span>
+              <span className="detail-box-value">
+                {risk.level ? (
+                  <span className={`level-badge level-${risk.level.toLowerCase()}`}>
+                    {risk.level}
+                  </span>
+                ) : '—'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Section 3: Additional Risk Factors ──────────────────────────── */}
+        <div className="details-section">
+          <h2 className="section-title">Additional Risk Factors</h2>
+          <div className="details-grid grid-3">
+            <div className="detail-row">
+              <span className="detail-label">Affected Users</span>
+              <span className="detail-value">
+                {risk.affectedUsers !== undefined ? `${risk.affectedUsers} / 5` : '—'}
+              </span>
+            </div>
+
+            <div className="detail-row">
+              <span className="detail-label">Financial Impact</span>
+              <span className="detail-value">
+                {risk.financialImpact !== undefined ? `${risk.financialImpact} / 5` : '—'}
+              </span>
+            </div>
+
+            <div className="detail-row">
+              <span className="detail-label">Regulatory Impact</span>
+              <span className="detail-value">
+                {risk.regulatoryImpact !== undefined ? `${risk.regulatoryImpact} / 5` : '—'}
+              </span>
+            </div>
+
+            <div className="detail-row">
+              <span className="detail-label">Detection Difficulty</span>
+              <span className="detail-value">
+                {risk.detectionDifficulty !== undefined ? `${risk.detectionDifficulty} / 5` : '—'}
+              </span>
+            </div>
+
+            <div className="detail-row">
+              <span className="detail-label">Previous Incidents</span>
+              <span className="detail-value">
+                {risk.previousIncidents !== undefined ? risk.previousIncidents : '—'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Section 4: ML Risk Assessment (Manager Only) ────────────────── */}
         {isManager && (
-          <div className="ml-assessment-section" style={{ marginTop: '30px', padding: '20px', backgroundColor: '#f8f9fa', borderRadius: '8px', border: '1px solid #e9ecef' }}>
-            <h2 style={{ fontSize: '1.2rem', marginBottom: '10px', color: '#2c3e50' }}>ML Risk Assessment</h2>
-            <p style={{ fontSize: '0.9rem', color: '#6c757d', marginBottom: '15px' }}>
-              The ML model can estimate whether this risk should be treated as a high-priority escalation.
+          <div className="details-section section-ml">
+            <div className="section-header">
+              <h2 className="section-title">ML Risk Assessment</h2>
+              <span className="badge-tag tag-ml">Machine Learning assessment</span>
+            </div>
+            <p className="section-note">
+              Uses the trained Decision Tree model to estimate escalation probability.
             </p>
             
             {!mlPrediction && !mlLoading && !mlError && (
               <button 
                 onClick={handleGenerateMLAssessment} 
-                style={{ padding: '8px 16px', backgroundColor: '#4a90e2', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                className="btn-assessment btn-ml"
               >
                 Generate ML Assessment
               </button>
             )}
 
-            {mlLoading && <p style={{ color: '#4a90e2', fontWeight: 'bold' }}>Generating ML assessment...</p>}
+            {mlLoading && <p className="assessment-loading ml-text">Generating ML assessment...</p>}
             
-            {mlError && <p style={{ color: '#dc3545', fontWeight: 'bold' }}>{mlError}</p>}
+            {mlError && <p className="assessment-error">{mlError}</p>}
 
             {mlPrediction && (
-              <div style={{ marginTop: '15px', padding: '15px', backgroundColor: 'white', border: '1px solid #dee2e6', borderRadius: '4px' }}>
-                <div style={{ marginBottom: '10px' }}>
-                  <span style={{ fontWeight: 'bold', display: 'block', color: '#495057', fontSize: '0.9rem' }}>ML Priority</span>
-                  <span style={{ fontSize: '1.1rem', color: mlPrediction.prediction === 1 ? '#dc3545' : '#28a745', fontWeight: 'bold' }}>
+              <div className="assessment-result-card">
+                <div className="result-item">
+                  <span className="result-label">ML Priority</span>
+                  <span className={`result-value ${mlPrediction.prediction === 1 ? 'priority-high' : 'priority-normal'}`}>
                     {mlPrediction.priority}
                   </span>
                 </div>
-                <div>
-                  <span style={{ fontWeight: 'bold', display: 'block', color: '#495057', fontSize: '0.9rem' }}>Escalation Probability</span>
-                  <span style={{ fontSize: '1.1rem' }}>{mlPrediction.escalationProbability}%</span>
+                <div className="result-item">
+                  <span className="result-label">Escalation Probability</span>
+                  <span className="result-value">{mlPrediction.escalationProbability}%</span>
                 </div>
               </div>
             )}
           </div>
         )}
 
+        {/* ── Section 5: AI Risk Assessment (Manager Only) ────────────────── */}
         {isManager && (
-          <div className="ai-assessment-section" style={{ marginTop: '20px', padding: '20px', backgroundColor: '#f0f7ff', borderRadius: '8px', border: '1px solid #c8ddf5' }}>
-            <h2 style={{ fontSize: '1.2rem', marginBottom: '10px', color: '#2c3e50' }}>AI Risk Assessment</h2>
-            <p style={{ fontSize: '0.9rem', color: '#6c757d', marginBottom: '15px' }}>
-              Generative AI can provide a plain-language summary, potential impact analysis, and recommended mitigation actions.
+          <div className="details-section section-ai">
+            <div className="section-header">
+              <h2 className="section-title">AI Risk Assessment</h2>
+              <span className="badge-tag tag-ai">Generative AI assessment</span>
+            </div>
+            <p className="section-note">
+              Provides an advisory summary, potential impact, and mitigation suggestions. (Advisory only)
             </p>
 
             {!aiAssessment && !aiLoading && !aiError && (
               <button
                 onClick={handleGenerateAIAssessment}
-                style={{ padding: '8px 16px', backgroundColor: '#6f42c1', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                className="btn-assessment btn-ai"
               >
                 Generate AI Assessment
               </button>
             )}
 
-            {aiLoading && <p style={{ color: '#6f42c1', fontWeight: 'bold' }}>Generating AI assessment...</p>}
+            {aiLoading && <p className="assessment-loading ai-text">Generating AI assessment...</p>}
 
-            {aiError && <p style={{ color: '#dc3545', fontWeight: 'bold' }}>{aiError}</p>}
+            {aiError && <p className="assessment-error">{aiError}</p>}
 
             {aiAssessment && (
-              <div style={{ marginTop: '15px', padding: '15px', backgroundColor: 'white', border: '1px solid #dee2e6', borderRadius: '4px' }}>
-                <div style={{ marginBottom: '14px' }}>
-                  <span style={{ fontWeight: 'bold', display: 'block', color: '#495057', fontSize: '0.9rem', marginBottom: '4px' }}>AI Risk Summary</span>
-                  <span style={{ fontSize: '0.95rem', color: '#333', lineHeight: '1.5' }}>{aiAssessment.summary}</span>
+              <div className="assessment-result-card">
+                <div className="result-block">
+                  <span className="result-label">AI Risk Summary</span>
+                  <p className="result-text">{aiAssessment.summary}</p>
                 </div>
-                <div style={{ marginBottom: '14px' }}>
-                  <span style={{ fontWeight: 'bold', display: 'block', color: '#495057', fontSize: '0.9rem', marginBottom: '4px' }}>Potential Impact</span>
-                  <span style={{ fontSize: '0.95rem', color: '#333', lineHeight: '1.5' }}>{aiAssessment.potentialImpact}</span>
+                <div className="result-block">
+                  <span className="result-label">Potential Impact</span>
+                  <p className="result-text">{aiAssessment.potentialImpact}</p>
                 </div>
-                <div>
-                  <span style={{ fontWeight: 'bold', display: 'block', color: '#495057', fontSize: '0.9rem', marginBottom: '6px' }}>Recommended Mitigation</span>
-                  <ol style={{ margin: '0', paddingLeft: '20px', fontSize: '0.95rem', color: '#333', lineHeight: '1.7' }}>
+                <div className="result-block">
+                  <span className="result-label">Recommended Mitigation</span>
+                  <ol className="mitigation-list">
                     {aiAssessment.mitigation.map((item, index) => (
                       <li key={index}>{item}</li>
                     ))}
@@ -300,6 +368,7 @@ function RiskDetailsPage() {
           </div>
         )}
 
+        {/* Actions */}
         <div className="details-actions">
           <button
             onClick={() => navigate(`/risks/${risk._id}/edit`)}

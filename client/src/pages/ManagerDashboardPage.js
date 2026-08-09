@@ -13,6 +13,7 @@ import './ManagerDashboardPage.css';
 
 function ManagerDashboardPage() {
   const [summary, setSummary] = useState(null);
+  const [allRisks, setAllRisks] = useState([]);
   const [recentRisks, setRecentRisks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -60,6 +61,7 @@ function ManagerDashboardPage() {
         const risksData = await risksRes.json();
 
         setSummary(summaryData);
+        setAllRisks(risksData);
         // Show only the 5 most recent risks (API already sorts by newest first)
         setRecentRisks(risksData.slice(0, 5));
         setLoading(false);
@@ -103,6 +105,28 @@ function ManagerDashboardPage() {
       day: 'numeric',
     });
 
+  // Feature 1: High Priority Risks (Critical or High, sorted by score desc, top 5)
+  const highPriorityRisks = [...allRisks]
+    .filter((r) => r.level === 'Critical' || r.level === 'High')
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+
+  // Feature 2: Risk Distribution by Category
+  const CATEGORIES = [
+    'Data Security',
+    'Financial',
+    'Operational',
+    'Compliance',
+    'Access Control',
+    'Process',
+    'Other',
+  ];
+
+  const categoryDistribution = CATEGORIES.map((cat) => ({
+    category: cat,
+    count: allRisks.filter((r) => r.category === cat).length,
+  }));
+
   return (
     <div className="mgr-dash-page">
 
@@ -133,7 +157,7 @@ function ManagerDashboardPage() {
           <p className="mgr-dash-subtitle">Overview of organizational risks</p>
         </div>
 
-        {/* ── Stat Cards Row ─────────────────────────────────────────── */}
+        {/* ── 1. Summary Statistics Row ─────────────────────────────── */}
         <div className="mgr-stat-grid">
           <div className="mgr-stat-card mgr-stat-total">
             <span className="mgr-stat-number">{summary.total}</span>
@@ -153,14 +177,14 @@ function ManagerDashboardPage() {
           </div>
         </div>
 
-        {/* ── Under Review pill (secondary stat) ───────────────────── */}
+        {/* Under Review secondary stat row */}
         <div className="mgr-under-review-row">
           <span className="mgr-under-review-label">Under Review</span>
           <span className="mgr-under-review-count">{summary.status.underReview}</span>
         </div>
 
-        {/* ── Risk Severity Overview ─────────────────────────────────── */}
-        <section className="mgr-severity-section">
+        {/* ── 2. Risk Severity Overview ─────────────────────────────── */}
+        <section className="mgr-dashboard-section">
           <h2 className="mgr-section-title">Risk Severity Overview</h2>
           <div className="mgr-severity-list">
 
@@ -211,8 +235,78 @@ function ManagerDashboardPage() {
           </div>
         </section>
 
-        {/* ── Recent Risks ───────────────────────────────────────────── */}
-        <section className="mgr-recent-section">
+        {/* ── 3. High Priority Risks (Feature 1) ─────────────────────── */}
+        <section className="mgr-dashboard-section">
+          <h2 className="mgr-section-title">High Priority Risks</h2>
+
+          {highPriorityRisks.length === 0 ? (
+            <p className="mgr-empty">No high priority risks currently reported.</p>
+          ) : (
+            <div className="mgr-recent-table-wrapper">
+              <table className="mgr-recent-table">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Score</th>
+                    <th>Level</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {highPriorityRisks.map((risk) => (
+                    <tr key={risk._id} className="mgr-recent-row">
+                      <td className="mgr-recent-title">{risk.title}</td>
+                      <td>{risk.category}</td>
+                      <td><strong>{risk.score}</strong></td>
+                      <td>
+                        <span className={`level-badge level-${risk.level.toLowerCase()}`}>
+                          {risk.level}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`status-badge status-${risk.status.toLowerCase().replace(' ', '-')}`}>
+                          {risk.status}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          className="mgr-action-view-btn"
+                          onClick={() => navigate(`/risks/${risk._id}`)}
+                        >
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* ── 4. Risk Distribution by Category (Feature 2) ───────────── */}
+        <section className="mgr-dashboard-section">
+          <h2 className="mgr-section-title">Risk Distribution by Category</h2>
+          <div className="mgr-severity-list">
+            {categoryDistribution.map((cat) => (
+              <div className="mgr-severity-row" key={cat.category}>
+                <span className="mgr-category-label">{cat.category}</span>
+                <div className="mgr-bar-track">
+                  <div
+                    className="mgr-bar mgr-bar-category"
+                    style={{ width: `${barWidth(cat.count)}%` }}
+                  />
+                </div>
+                <span className="mgr-severity-count">{cat.count}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── 5. Recent Risks ─────────────────────────────────────────── */}
+        <section className="mgr-dashboard-section">
           <h2 className="mgr-section-title">Recent Risks</h2>
 
           {recentRisks.length === 0 ? (
