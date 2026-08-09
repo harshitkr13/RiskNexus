@@ -9,11 +9,12 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import API_BASE_URL from '../config/api';
 import './RisksPage.css';
 
 function RisksPage() {
   const [risks, setRisks] = useState([]);
-  const [currentUserId, setCurrentUserId] = useState('');
+  const [currentUserId, setCurrentUserId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -31,10 +32,10 @@ function RisksPage() {
       try {
         // Fetch both current user info and risks in parallel
         const [userRes, risksRes] = await Promise.all([
-          fetch('http://localhost:5000/api/auth/me', {
+          fetch(`${API_BASE_URL}/api/auth/me`, {
             headers: { 'Authorization': `Bearer ${token}` },
           }),
-          fetch('http://localhost:5000/api/risks', {
+          fetch(`${API_BASE_URL}/api/risks`, {
             headers: { 'Authorization': `Bearer ${token}` },
           }),
         ]);
@@ -69,7 +70,7 @@ function RisksPage() {
     const token = localStorage.getItem('token');
 
     try {
-      const response = await fetch(`http://localhost:5000/api/risks/${riskId}`, {
+      const response = await fetch(`${API_BASE_URL}/api/risks/${riskId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` },
       });

@@ -9,6 +9,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import API_BASE_URL from '../config/api';
 import './ManagerDashboardPage.css';
 
 function ManagerDashboardPage() {
@@ -37,10 +38,10 @@ function ManagerDashboardPage() {
       try {
         // Fetch summary counts and all risks in parallel
         const [summaryRes, risksRes] = await Promise.all([
-          fetch('http://localhost:5000/api/risks/summary', {
+          fetch(`${API_BASE_URL}/api/risks/summary`, {
             headers: { 'Authorization': `Bearer ${token}` },
           }),
-          fetch('http://localhost:5000/api/risks', {
+          fetch(`${API_BASE_URL}/api/risks`, {
             headers: { 'Authorization': `Bearer ${token}` },
           }),
         ]);

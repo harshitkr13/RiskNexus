@@ -12,6 +12,7 @@
 
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import API_BASE_URL from '../config/api';
 import './AuthPage.css';
 
 function RegisterPage() {
@@ -34,7 +35,7 @@ function RegisterPage() {
 
     try {
       // Send a POST request to the backend register endpoint
-      const response = await fetch('http://localhost:5000/api/auth/register', {
+      const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json', // tell the server we're sending JSON

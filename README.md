@@ -472,6 +472,9 @@ RiskFlow
 │      └── DecisionTreeClassifier → Escalation Probability
 │           Python Flask service on port 5001
 │           Manager-only, on-demand via button click
+│           Production WSGI server commands:
+│             Windows: waitress-serve --host=0.0.0.0 --port=5001 predict:app
+│             Linux:   gunicorn --bind 0.0.0.0:5001 predict:app
 │
 └── Generative AI Layer (Phase 8) ✅
        ├── Human-readable Risk Summary

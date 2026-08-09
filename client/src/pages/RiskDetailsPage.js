@@ -9,6 +9,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import API_BASE_URL from '../config/api';
 import './RiskDetailsPage.css';
 
 function RiskDetailsPage() {
@@ -40,7 +41,7 @@ function RiskDetailsPage() {
       }
 
       try {
-        const response = await fetch(`http://localhost:5000/api/risks/${id}`, {
+        const response = await fetch(`${API_BASE_URL}/api/risks/${id}`, {
           method: 'GET',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -92,7 +93,7 @@ function RiskDetailsPage() {
     setMlPrediction(null);
     
     try {
-      const response = await fetch(`http://localhost:5000/api/risks/${id}/ml-prediction`, {
+      const response = await fetch(`${API_BASE_URL}/api/risks/${id}/ml-prediction`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -122,7 +123,7 @@ function RiskDetailsPage() {
     setAiAssessment(null);
 
     try {
-      const response = await fetch(`http://localhost:5000/api/risks/${id}/ai-assessment`, {
+      const response = await fetch(`${API_BASE_URL}/api/risks/${id}/ai-assessment`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

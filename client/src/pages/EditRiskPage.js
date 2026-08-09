@@ -10,6 +10,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import API_BASE_URL from '../config/api';
 import './RiskFormPage.css';
 
 const CATEGORIES = [
@@ -70,7 +71,7 @@ function EditRiskPage() {
       }
 
       try {
-        const response = await fetch(`http://localhost:5000/api/risks/${id}`, {
+        const response = await fetch(`${API_BASE_URL}/api/risks/${id}`, {
           method: 'GET',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -120,7 +121,7 @@ function EditRiskPage() {
     const token = localStorage.getItem('token');
 
     try {
-      const response = await fetch(`http://localhost:5000/api/risks/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/risks/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

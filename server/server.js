@@ -3,6 +3,7 @@
 
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const dotenv = require('dotenv');
 const dns = require('dns');
 const connectDB = require('./config/db');
@@ -21,8 +22,13 @@ const app = express();
 
 // ─── Middleware ────────────────────────────────────────────────────────────────
 
-// Allow requests from the React frontend (CORS)
-app.use(cors());
+// Set security HTTP headers using Helmet
+app.use(helmet());
+
+// Allow requests from the configured frontend origin (CORS)
+app.use(cors({
+  origin: process.env.CLIENT_ORIGIN || 'http://localhost:3000',
+}));
 
 // Parse incoming JSON request bodies
 app.use(express.json());

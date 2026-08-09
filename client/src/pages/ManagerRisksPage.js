@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import API_BASE_URL from '../config/api';
 import './ManagerRisksPage.css';
 
 // Valid status, category, and level options for filters
@@ -58,10 +59,10 @@ function ManagerRisksPage() {
       try {
         // Fetch all risks and the employee list in parallel
         const [risksRes, empRes] = await Promise.all([
-          fetch('http://localhost:5000/api/risks', {
+          fetch(`${API_BASE_URL}/api/risks`, {
             headers: { 'Authorization': `Bearer ${token}` },
           }),
-          fetch('http://localhost:5000/api/users/employees', {
+          fetch(`${API_BASE_URL}/api/users/employees`, {
             headers: { 'Authorization': `Bearer ${token}` },
           }),
         ]);
@@ -114,7 +115,7 @@ function ManagerRisksPage() {
     }
 
     try {
-      const response = await fetch(`http://localhost:5000/api/risks/${riskId}/assign`, {
+      const response = await fetch(`${API_BASE_URL}/api/risks/${riskId}/assign`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -144,7 +145,7 @@ function ManagerRisksPage() {
     const selectedStatus = statusSelections[riskId];
 
     try {
-      const response = await fetch(`http://localhost:5000/api/risks/${riskId}/status`, {
+      const response = await fetch(`${API_BASE_URL}/api/risks/${riskId}/status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

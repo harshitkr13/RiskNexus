@@ -9,6 +9,7 @@
 
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import API_BASE_URL from '../config/api';
 import './RiskFormPage.css';
 
 // Dropdown options — matches the Risk model enum on the backend
@@ -73,7 +74,7 @@ function NewRiskPage() {
     const token = localStorage.getItem('token');
 
     try {
-      const response = await fetch('http://localhost:5000/api/risks', {
+      const response = await fetch(`${API_BASE_URL}/api/risks`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
