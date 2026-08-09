@@ -9,6 +9,7 @@ const mongoose = require('mongoose');
 const Risk = require('../models/Risk');
 const User = require('../models/User');
 const { protect, requireManager } = require('../middleware/auth');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 // Apply the protect middleware to ALL routes in this file.
 // Every request must include a valid JWT token.
@@ -40,14 +41,20 @@ const calculateRiskScore = (likelihood, impact) => {
 
 // ─── POST /api/risks ──────────────────────────────────────────────────────────
 // Creates a new risk for the logged-in user.
-// The frontend sends: title, description, category, likelihood, impact
+// The frontend sends: title, description, category, likelihood, impact + ML fields
 // The backend calculates: score, level
 // We automatically set: createdBy = req.user.id, status = "Open"
 router.post('/', async (req, res) => {
-  const { title, description, category, likelihood, impact } = req.body;
+  const { 
+    title, description, category, likelihood, impact,
+    affectedUsers, financialImpact, regulatoryImpact, detectionDifficulty, previousIncidents
+  } = req.body;
 
   // Basic validation
-  if (!title || !description || !category || !likelihood || !impact) {
+  if (!title || !description || !category || !likelihood || !impact ||
+      affectedUsers === undefined || financialImpact === undefined || 
+      regulatoryImpact === undefined || detectionDifficulty === undefined || 
+      previousIncidents === undefined) {
     return res.status(400).json({ message: 'Please provide all required fields.' });
   }
 
@@ -55,6 +62,13 @@ router.post('/', async (req, res) => {
   if (likelihood < 1 || likelihood > 5 || impact < 1 || impact > 5) {
     return res.status(400).json({ message: 'Likelihood and Impact must be between 1 and 5.' });
   }
+
+  // Validate ML fields
+  if (affectedUsers < 1 || affectedUsers > 5) return res.status(400).json({ message: 'Affected Users must be between 1 and 5.' });
+  if (financialImpact < 0 || financialImpact > 5) return res.status(400).json({ message: 'Financial Impact must be between 0 and 5.' });
+  if (regulatoryImpact < 0 || regulatoryImpact > 5) return res.status(400).json({ message: 'Regulatory Impact must be between 0 and 5.' });
+  if (detectionDifficulty < 1 || detectionDifficulty > 5) return res.status(400).json({ message: 'Detection Difficulty must be between 1 and 5.' });
+  if (previousIncidents < 0) return res.status(400).json({ message: 'Previous Incidents must be >= 0.' });
 
   try {
     const { score, level } = calculateRiskScore(Number(likelihood), Number(impact));
@@ -65,6 +79,11 @@ router.post('/', async (req, res) => {
       category,
       likelihood,
       impact,
+      affectedUsers,
+      financialImpact,
+      regulatoryImpact,
+      detectionDifficulty,
+      previousIncidents,
       score,
       level,
       createdBy: req.user.id,
@@ -217,13 +236,44 @@ router.put('/:id', async (req, res) => {
       return res.status(403).json({ message: 'Not authorized to update this risk.' });
     }
 
-    const { title, description, category, likelihood, impact } = req.body;
+    const { 
+      title, description, category, likelihood, impact,
+      affectedUsers, financialImpact, regulatoryImpact, detectionDifficulty, previousIncidents
+    } = req.body;
 
     if (title !== undefined) risk.title = title;
     if (description !== undefined) risk.description = description;
     if (category !== undefined) risk.category = category;
-    if (likelihood !== undefined) risk.likelihood = likelihood;
-    if (impact !== undefined) risk.impact = impact;
+    
+    if (likelihood !== undefined) {
+      if (likelihood < 1 || likelihood > 5) return res.status(400).json({ message: 'Likelihood must be between 1 and 5.' });
+      risk.likelihood = likelihood;
+    }
+    if (impact !== undefined) {
+      if (impact < 1 || impact > 5) return res.status(400).json({ message: 'Impact must be between 1 and 5.' });
+      risk.impact = impact;
+    }
+    
+    if (affectedUsers !== undefined) {
+      if (affectedUsers < 1 || affectedUsers > 5) return res.status(400).json({ message: 'Affected Users must be between 1 and 5.' });
+      risk.affectedUsers = affectedUsers;
+    }
+    if (financialImpact !== undefined) {
+      if (financialImpact < 0 || financialImpact > 5) return res.status(400).json({ message: 'Financial Impact must be between 0 and 5.' });
+      risk.financialImpact = financialImpact;
+    }
+    if (regulatoryImpact !== undefined) {
+      if (regulatoryImpact < 0 || regulatoryImpact > 5) return res.status(400).json({ message: 'Regulatory Impact must be between 0 and 5.' });
+      risk.regulatoryImpact = regulatoryImpact;
+    }
+    if (detectionDifficulty !== undefined) {
+      if (detectionDifficulty < 1 || detectionDifficulty > 5) return res.status(400).json({ message: 'Detection Difficulty must be between 1 and 5.' });
+      risk.detectionDifficulty = detectionDifficulty;
+    }
+    if (previousIncidents !== undefined) {
+      if (previousIncidents < 0) return res.status(400).json({ message: 'Previous Incidents must be >= 0.' });
+      risk.previousIncidents = previousIncidents;
+    }
 
     // Always recalculate score and level after any edit
     const { score, level } = calculateRiskScore(
@@ -359,6 +409,155 @@ router.delete('/:id', async (req, res) => {
   } catch (error) {
     console.error('Delete risk error:', error.message);
     res.status(500).json({ message: 'Server error while deleting risk.' });
+  }
+});
+
+// ─── GET /api/risks/:id/ml-prediction ───────────────────────────────────────
+// MANAGER ONLY — Fetches ML Risk Assessment from Python Service
+router.get('/:id/ml-prediction', requireManager, async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid risk ID.' });
+  }
+
+  try {
+    const risk = await Risk.findById(req.params.id);
+
+    if (!risk) {
+      return res.status(404).json({ message: 'Risk not found.' });
+    }
+
+    // Check if ML fields exist
+    if (risk.affectedUsers === undefined || risk.financialImpact === undefined || 
+        risk.regulatoryImpact === undefined || risk.detectionDifficulty === undefined || 
+        risk.previousIncidents === undefined) {
+      return res.status(400).json({ message: 'ML assessment unavailable for this risk. Please edit this risk and provide all required ML information.' });
+    }
+
+    const payload = {
+      category: risk.category,
+      likelihood: risk.likelihood,
+      impact: risk.impact,
+      affectedUsers: risk.affectedUsers,
+      financialImpact: risk.financialImpact,
+      regulatoryImpact: risk.regulatoryImpact,
+      detectionDifficulty: risk.detectionDifficulty,
+      previousIncidents: risk.previousIncidents
+    };
+
+    const mlUrl = process.env.ML_SERVICE_URL || 'http://localhost:5001';
+    
+    // We use dynamic import for node-fetch if not available, but since this is a simple fetch, 
+    // we can use global fetch if Node 18+. Let's assume Node 18+ or we'll use a try/catch
+    try {
+      const response = await fetch(`${mlUrl}/predict`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        return res.status(503).json({ message: 'ML prediction service is currently unavailable.' });
+      }
+
+      const data = await response.json();
+      res.json(data);
+    } catch (fetchErr) {
+      console.error('Python ML service error:', fetchErr.message);
+      return res.status(503).json({ message: 'ML prediction service is currently unavailable.' });
+    }
+
+  } catch (error) {
+    console.error('ML Prediction endpoint error:', error.message);
+    res.status(500).json({ message: 'Server error while generating ML assessment.' });
+  }
+});
+
+// ─── POST /api/risks/:id/ai-assessment ──────────────────────────────────────
+// MANAGER ONLY — Generates a Generative AI risk summary and mitigation suggestions
+// using Google Gemini. The API key is stored server-side only (GEMINI_API_KEY).
+// AI output is advisory — it does NOT modify the risk record in MongoDB.
+router.post('/:id/ai-assessment', requireManager, async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid risk ID.' });
+  }
+
+  // Check if GEMINI_API_KEY is configured
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(503).json({ message: 'AI assessment is currently unavailable. API key not configured.' });
+  }
+
+  try {
+    const risk = await Risk.findById(req.params.id);
+
+    if (!risk) {
+      return res.status(404).json({ message: 'Risk not found.' });
+    }
+
+    // Build the prompt with risk information — no user/auth data is sent
+    const prompt = `You are an enterprise risk management advisor. Analyze the following organizational risk and provide a structured assessment.
+
+Risk Details:
+- Title: ${risk.title}
+- Description: ${risk.description}
+- Category: ${risk.category}
+- Likelihood: ${risk.likelihood}/5
+- Impact: ${risk.impact}/5
+- Risk Score: ${risk.score} (Likelihood × Impact)
+- Risk Level: ${risk.level}
+- Current Status: ${risk.status}
+${risk.affectedUsers !== undefined ? `- Affected Users: ${risk.affectedUsers}/5` : ''}
+${risk.financialImpact !== undefined ? `- Financial Impact: ${risk.financialImpact}/5` : ''}
+${risk.regulatoryImpact !== undefined ? `- Regulatory Impact: ${risk.regulatoryImpact}/5` : ''}
+${risk.detectionDifficulty !== undefined ? `- Detection Difficulty: ${risk.detectionDifficulty}/5` : ''}
+${risk.previousIncidents !== undefined ? `- Previous Incidents: ${risk.previousIncidents}` : ''}
+
+Provide your response in EXACTLY this JSON format (no markdown, no code fences, just raw JSON):
+{
+  "summary": "A concise 2-3 sentence explanation of this risk.",
+  "potentialImpact": "A 2-3 sentence description of what could happen if this risk is not addressed.",
+  "mitigation": [
+    "First practical action",
+    "Second practical action",
+    "Third practical action",
+    "Fourth practical action"
+  ]
+}
+
+Provide exactly 3 to 5 mitigation suggestions. Each suggestion should be a clear, actionable step.`;
+
+    try {
+      const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+      const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
+
+      const result = await model.generateContent(prompt);
+      const responseText = result.response.text();
+
+      // Parse the AI response — Gemini may wrap it in markdown code fences
+      let cleanText = responseText.trim();
+      // Remove markdown code fences if present
+      if (cleanText.startsWith('```')) {
+        cleanText = cleanText.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim();
+      }
+
+      const aiResponse = JSON.parse(cleanText);
+
+      // Validate the response structure
+      if (!aiResponse.summary || !aiResponse.potentialImpact || !Array.isArray(aiResponse.mitigation)) {
+        return res.status(503).json({ message: 'AI returned an unexpected response format.' });
+      }
+
+      res.json(aiResponse);
+
+    } catch (aiError) {
+      console.error('Gemini AI error:', aiError.message);
+      return res.status(503).json({ message: 'AI assessment is currently unavailable.' });
+    }
+
+  } catch (error) {
+    console.error('AI Assessment endpoint error:', error.message);
+    res.status(500).json({ message: 'Server error while generating AI assessment.' });
   }
 });
 

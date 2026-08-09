@@ -308,6 +308,7 @@ PORT=5000
 MONGO_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/riskflow?retryWrites=true&w=majority
 JWT_SECRET=your_strong_random_secret_key_here
 ML_SERVICE_URL=http://localhost:5001
+GEMINI_API_KEY=your_google_gemini_api_key_here
 ```
 
 | Variable | Description |
@@ -316,6 +317,7 @@ ML_SERVICE_URL=http://localhost:5001
 | `MONGO_URI` | MongoDB Atlas connection string |
 | `JWT_SECRET` | Secret key used to sign and verify JWT tokens |
 | `ML_SERVICE_URL` | URL of the Python Flask ML prediction service (default: `http://localhost:5001`) |
+| `GEMINI_API_KEY` | Google Gemini API Key for Generative AI risk summaries and mitigations |
 
 > ⚠️ Never commit your `.env` file. It is already in `.gitignore`.
 
@@ -345,6 +347,7 @@ All risk routes require `Authorization: Bearer <token>`.
 | `PUT` | `/api/risks/:id/assign` | Manager | Assign risk to employee (sets status → Under Review) |
 | `PUT` | `/api/risks/:id/status` | Manager | Update risk status |
 | `GET` | `/api/risks/:id/ml-prediction` | Manager | Get ML escalation prediction from Python service |
+| `POST` | `/api/risks/:id/ai-assessment` | Manager | Generate Generative AI risk summary and mitigation actions |
 | `DELETE` | `/api/risks/:id` | Owner or Manager | Delete a risk |
 
 ### Users — `/api/users`
@@ -397,7 +400,7 @@ const calculateRiskScore = (likelihood, impact) => {
 | Phase 7A | ✅ Complete | ML dataset preparation (synthetic risk dataset, cleaning, feature selection) |
 | Phase 7B | ✅ Complete | ML model training and evaluation (DecisionTreeClassifier selected) |
 | Phase 7C | ✅ Complete | ML integration (Flask service, manager-only endpoint, frontend) |
-| Phase 8 | 🔜 Planned | Generative AI Risk Summaries & Mitigation Suggestions |
+| Phase 8 | ✅ Complete | Generative AI Risk Summaries & Mitigation Suggestions |
 | Phase 9 | 🔜 Planned | Integration, UX polish, search and filtering |
 | Phase 10 | 🔜 Planned | Testing, security hardening, and deployment |
 
@@ -442,27 +445,15 @@ ML predictions are **visible to managers only**. Employees cannot see ML output.
 
 ---
 
-## Future AI / ML Roadmap
+### Phase 8 — Generative AI Risk Summaries & Mitigation Suggestions (COMPLETE)
 
-> The following features are **planned** and have **not been implemented yet**.
+Generative AI provides human-readable risk summaries, potential impact evaluations, and recommended mitigation actions for managers.
 
-### Phase 8 — Generative AI Risk Summaries & Mitigation Suggestions
-
-Generative AI will produce human-readable risk summaries and recommended mitigation actions for managers.
-
-**Example output:**
-
-> **Risk Summary:** Unauthorized database access may expose sensitive organizational information, leading to data breaches and compliance violations.
->
-> **Suggested Actions:**
-> - Review and restrict user access permissions
-> - Enable database audit logging
-> - Conduct periodic access reviews
-> - Implement least-privilege access control
-
-AI will NOT replace the rule-based score or the ML predictions. The three layers are additive.
-
-AI output will initially be **visible to managers only**.
+- **Endpoint**: `POST /api/risks/:id/ai-assessment` (Protected: `protect` + `requireManager` middleware)
+- **Model / Provider**: Google Gemini (`gemini-flash-latest` via `@google/generative-ai` SDK)
+- **API Credentials**: Stored server-side in `server/.env` as `GEMINI_API_KEY` (never exposed to client/browser)
+- **Advisory Layer**: AI output is strictly advisory and does **NOT** modify MongoDB risk data, rule-based scoring, or status.
+- **Manager-Only UI**: Rendered on demand via button click in `RiskDetailsPage.js` exclusively for manager accounts.
 
 ---
 
@@ -482,9 +473,10 @@ RiskFlow
 │           Python Flask service on port 5001
 │           Manager-only, on-demand via button click
 │
-└── Generative AI Layer (Phase 8 — PLANNED)
+└── Generative AI Layer (Phase 8) ✅
        ├── Human-readable Risk Summary
-       └── Suggested Mitigation Actions
+       ├── Potential Impact Evaluation
+       └── 3–5 Recommended Mitigation Actions
 ```
 
 The three layers have distinct and complementary purposes:

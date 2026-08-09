@@ -1,0 +1,36 @@
+RiskFlow ML Model Evaluation Report
+===================================
+1. Dataset Size: 150 records
+2. Feature Names: category, likelihood, impact, affectedUsers, financialImpact, regulatoryImpact, detectionDifficulty, previousIncidents
+3. Target Distribution:
+   0 (Not Escalated): 127
+   1 (Escalated): 23
+4. Train/Test Sizes: 120 / 30
+
+Model Performance Metrics:
+--------------------------
+5. Decision Tree:
+   Accuracy:  0.8667
+   Precision: 0.5714
+   Recall:    0.8000
+   F1 Score:  0.6667
+
+6. Random Forest:
+   Accuracy:  0.8333
+   Precision: 0.5000
+   Recall:    0.6000
+   F1 Score:  0.5455
+
+7. Confusion Matrix Interpretation:
+   - Precision: Out of all risks the model predicted as "Escalated", how many were actually escalated?
+   - Recall: Out of all actually escalated risks, how many did the model correctly find?
+   - F1-Score: A balanced average of Precision and Recall. It is critical for imbalanced data to ensure we don't just guess "Not Escalated" every time.
+
+8. Selected Model: Decision Tree
+9. Why that model was selected: 
+   The Decision Tree model was chosen because it achieved a superior balance of F1-Score (0.6667) and Recall (0.8000) on the test set, meaning it is better at correctly identifying risks that require escalation without generating too many false alarms.
+
+10. Most Important Features:
+    - impact: 0.3618
+    - regulatoryImpact: 0.1700
+    - detectionDifficulty: 0.1587

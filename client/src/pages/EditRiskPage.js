@@ -45,6 +45,13 @@ function EditRiskPage() {
   const [likelihood, setLikelihood] = useState('');
   const [impact, setImpact] = useState('');
 
+  // Phase 7C: ML feature fields
+  const [affectedUsers, setAffectedUsers] = useState('');
+  const [financialImpact, setFinancialImpact] = useState('');
+  const [regulatoryImpact, setRegulatoryImpact] = useState('');
+  const [detectionDifficulty, setDetectionDifficulty] = useState('');
+  const [previousIncidents, setPreviousIncidents] = useState('');
+
   const [loadingData, setLoadingData] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -78,12 +85,16 @@ function EditRiskPage() {
           return;
         }
 
-        // Pre-fill each form field with the current values
         setTitle(data.title);
         setDescription(data.description);
         setCategory(data.category);
         setLikelihood(data.likelihood);
         setImpact(data.impact);
+        setAffectedUsers(data.affectedUsers !== undefined ? data.affectedUsers : '');
+        setFinancialImpact(data.financialImpact !== undefined ? data.financialImpact : '');
+        setRegulatoryImpact(data.regulatoryImpact !== undefined ? data.regulatoryImpact : '');
+        setDetectionDifficulty(data.detectionDifficulty !== undefined ? data.detectionDifficulty : '');
+        setPreviousIncidents(data.previousIncidents !== undefined ? data.previousIncidents : '');
         setLoadingData(false);
       } catch (err) {
         setError('Could not connect to the server.');
@@ -98,8 +109,10 @@ function EditRiskPage() {
     e.preventDefault();
     setError('');
 
-    if (!title || !description || !category || !likelihood || !impact) {
-      setError('Please fill in all fields.');
+    if (!title || !description || !category || !likelihood || !impact || 
+        !affectedUsers || !financialImpact || !regulatoryImpact || 
+        !detectionDifficulty || previousIncidents === '') {
+      setError('Please fill in all fields, including the ML assessment fields.');
       return;
     }
 
@@ -119,6 +132,11 @@ function EditRiskPage() {
           category,
           likelihood: Number(likelihood),
           impact: Number(impact),
+          affectedUsers: Number(affectedUsers),
+          financialImpact: Number(financialImpact),
+          regulatoryImpact: Number(regulatoryImpact),
+          detectionDifficulty: Number(detectionDifficulty),
+          previousIncidents: Number(previousIncidents),
           // Do NOT send status or createdBy
         }),
       });
@@ -221,6 +239,98 @@ function EditRiskPage() {
                 ))}
               </select>
             </div>
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="affectedUsers">Affected Users</label>
+              <select
+                id="affectedUsers"
+                value={affectedUsers}
+                onChange={(e) => setAffectedUsers(e.target.value)}
+                required
+              >
+                <option value="">-- Select 1-5 --</option>
+                <option value="1">1 - Very Few</option>
+                <option value="2">2 - Few</option>
+                <option value="3">3 - Moderate</option>
+                <option value="4">4 - Many</option>
+                <option value="5">5 - Very Many</option>
+              </select>
+              <p className="form-info-note">How many users could be affected? Use the 1–5 scale.</p>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="financialImpact">Financial Impact</label>
+              <select
+                id="financialImpact"
+                value={financialImpact}
+                onChange={(e) => setFinancialImpact(e.target.value)}
+                required
+              >
+                <option value="">-- Select 0-5 --</option>
+                <option value="0">0 - None</option>
+                <option value="1">1 - Very Low</option>
+                <option value="2">2 - Low</option>
+                <option value="3">3 - Medium</option>
+                <option value="4">4 - High</option>
+                <option value="5">5 - Severe</option>
+              </select>
+              <p className="form-info-note">Potential financial impact from 0–5.</p>
+            </div>
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="regulatoryImpact">Regulatory Impact</label>
+              <select
+                id="regulatoryImpact"
+                value={regulatoryImpact}
+                onChange={(e) => setRegulatoryImpact(e.target.value)}
+                required
+              >
+                <option value="">-- Select 0-5 --</option>
+                <option value="0">0 - None</option>
+                <option value="1">1 - Very Low</option>
+                <option value="2">2 - Low</option>
+                <option value="3">3 - Medium</option>
+                <option value="4">4 - High</option>
+                <option value="5">5 - Severe</option>
+              </select>
+              <p className="form-info-note">Potential regulatory/compliance impact from 0–5.</p>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="detectionDifficulty">Detection Difficulty</label>
+              <select
+                id="detectionDifficulty"
+                value={detectionDifficulty}
+                onChange={(e) => setDetectionDifficulty(e.target.value)}
+                required
+              >
+                <option value="">-- Select 1-5 --</option>
+                <option value="1">1 - Very Easy</option>
+                <option value="2">2 - Easy</option>
+                <option value="3">3 - Moderate</option>
+                <option value="4">4 - Difficult</option>
+                <option value="5">5 - Very Difficult</option>
+              </select>
+              <p className="form-info-note">How difficult would the issue be to detect? 1–5.</p>
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="previousIncidents">Previous Incidents</label>
+            <input
+              id="previousIncidents"
+              type="number"
+              min="0"
+              placeholder="e.g., 0, 1, 2"
+              value={previousIncidents}
+              onChange={(e) => setPreviousIncidents(e.target.value)}
+              required
+            />
+            <p className="form-info-note">Number of similar incidents previously observed.</p>
           </div>
 
           <button type="submit" className="btn-submit" disabled={saving}>

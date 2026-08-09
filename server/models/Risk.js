@@ -71,6 +71,32 @@ const riskSchema = new mongoose.Schema(
       enum: ['Low', 'Medium', 'High', 'Critical'],
     },
 
+    // Phase 7C: ML feature fields
+    affectedUsers: {
+      type: Number,
+      min: 1,
+      max: 5,
+    },
+    financialImpact: {
+      type: Number,
+      min: 0,
+      max: 5,
+    },
+    regulatoryImpact: {
+      type: Number,
+      min: 0,
+      max: 5,
+    },
+    detectionDifficulty: {
+      type: Number,
+      min: 1,
+      max: 5,
+    },
+    previousIncidents: {
+      type: Number,
+      min: 0,
+    },
+
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
