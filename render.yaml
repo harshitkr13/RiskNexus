@@ -2,6 +2,7 @@ services:
   - type: web
     name: risknexus-ml
     env: python
+    plan: free
     rootDir: ml
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn --bind 0.0.0.0:$PORT predict:app
@@ -9,6 +10,7 @@ services:
   - type: web
     name: risknexus-backend
     env: node
+    plan: free
     rootDir: server
     buildCommand: npm install
     startCommand: npm start
