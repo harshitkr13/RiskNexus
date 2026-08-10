@@ -454,7 +454,8 @@ router.get('/:id/ml-prediction', requireManager, async (req, res) => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(60000)
       });
 
       if (!response.ok) {
