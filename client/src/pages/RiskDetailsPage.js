@@ -87,33 +87,63 @@ function RiskDetailsPage() {
     }
   }
 
+  const [mlRetrying, setMlRetrying] = useState(false);
+
   const handleGenerateMLAssessment = async () => {
     setMlLoading(true);
     setMlError('');
     setMlPrediction(null);
-    
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/risks/${id}/ml-prediction`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
+    setMlRetrying(false);
 
-      const data = await response.json();
+    const executePrediction = async (isRetry = false) => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/risks/${id}/ml-prediction`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        });
 
-      if (!response.ok) {
-        setMlError(data.message || 'ML prediction is currently unavailable.');
+        const data = await response.json();
+
+        if (!response.ok) {
+          // Retry once on temporary 503 or 500 service unavailability
+          if (!isRetry && (response.status === 503 || response.status >= 500)) {
+            setMlRetrying(true);
+            setTimeout(() => {
+              executePrediction(true);
+            }, 3000);
+            return;
+          }
+
+          setMlError(
+            isRetry
+              ? 'ML prediction service is currently unavailable. Please try again shortly.'
+              : (data.message || 'ML prediction service is currently unavailable.')
+          );
+          setMlLoading(false);
+          setMlRetrying(false);
+          return;
+        }
+
+        setMlPrediction(data);
         setMlLoading(false);
-        return;
+        setMlRetrying(false);
+      } catch (err) {
+        if (!isRetry) {
+          setMlRetrying(true);
+          setTimeout(() => {
+            executePrediction(true);
+          }, 3000);
+          return;
+        }
+        setMlError('ML prediction service is currently unavailable. Please try again shortly.');
+        setMlLoading(false);
+        setMlRetrying(false);
       }
+    };
 
-      setMlPrediction(data);
-      setMlLoading(false);
-    } catch (err) {
-      setMlError('ML prediction is currently unavailable.');
-      setMlLoading(false);
-    }
+    executePrediction(false);
   };
 
   // Phase 8: AI Assessment handler
@@ -301,7 +331,8 @@ function RiskDetailsPage() {
               </button>
             )}
 
-            {mlLoading && <p className="assessment-loading ml-text">Generating ML assessment...</p>}
+            {mlLoading && !mlRetrying && <p className="assessment-loading ml-text">Generating ML assessment...</p>}
+            {mlLoading && mlRetrying && <p className="assessment-loading ml-text">ML service is waking up. Retrying automatically...</p>}
             
             {mlError && <p className="assessment-error">{mlError}</p>}
 
