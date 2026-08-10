@@ -5,3 +5,14 @@ services:
     rootDir: ml
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn --bind 0.0.0.0:$PORT predict:app
+
+  - type: web
+    name: risknexus-backend
+    env: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ML_SERVICE_URL
+        value: https://risknexus-ml.onrender.com
+
