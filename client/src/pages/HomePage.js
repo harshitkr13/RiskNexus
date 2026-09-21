@@ -48,42 +48,48 @@ function HomePage() {
             <button className="hero-btn-primary" onClick={() => navigate('/register')}>
               Get Started
             </button>
-            <button className="hero-btn-secondary" onClick={() => navigate('/login')}>
-              Login
-            </button>
+            <a href="#how-it-works" className="hero-btn-secondary">
+              Learn More
+            </a>
           </div>
         </div>
       </section>
 
       {/* ── Features Section ────────────────────────────────────────── */}
-      <section className="features-section">
-        <h2 className="features-heading">How RiskFlow Works</h2>
-        <div className="features-grid">
-          <div className="feature-card">
-            <div className="feature-icon">📝</div>
+      <section
+        className="features-section"
+        id="how-it-works"
+        aria-labelledby="features-heading"
+      >
+        <h2 id="features-heading" className="features-heading">
+          How RiskFlow Works
+        </h2>
+        <ol className="features-grid">
+          <li className="feature-card">
+            <span className="feature-icon" aria-hidden="true">📝</span>
             <h3>Report Risks</h3>
             <p>
               Employees can quickly log risks with a title, description, category,
               likelihood, and impact.
             </p>
-          </div>
-          <div className="feature-card">
-            <div className="feature-icon">📊</div>
+          </li>
+          <li className="feature-card">
+            <span className="feature-icon" aria-hidden="true">📊</span>
             <h3>Assess Risks</h3>
             <p>
               Each risk is scored automatically so the most critical issues are
               always visible and prioritized.
             </p>
-          </div>
-          <div className="feature-card">
-            <div className="feature-icon">✅</div>
+          </li>
+          <li className="feature-card">
+            <span className="feature-icon" aria-hidden="true">🎯</span>
             <h3>Track Resolution</h3>
             <p>
               Managers assign risks, update statuses, and track every risk from
               Open all the way to Resolved.
             </p>
-          </div>
-        </div>
+          </li>
+        </ol>
       </section>
 
       {/* ── Footer ──────────────────────────────────────────────────── */}
