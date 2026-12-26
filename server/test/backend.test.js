@@ -109,6 +109,10 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
     assert.equal((await api('PUT',route+'/status',manager.token,{status:'Invalid'})).status,400);
     assert.equal((await api('PUT',route+'/status',manager.token,{status:'In Progress'})).status,200);
     assert.equal((await assign()).body.status,'In Progress');
+    const sameAssignee = await api('PUT',route+'/assign',manager.token,{
+      assignedTo: employee.user.id.toUpperCase(),
+    });
+    assert.equal(sameAssignee.body.status, 'In Progress');
     const [first, stale] = await Promise.all([1,2].map(()=>Risk.findById(route.split('/').pop())));
     first.title='New title'; await first.save(); stale.title='Old title'; await assert.rejects(stale.save(),{name:'VersionError'});
     assert.equal((await api('DELETE',route,owner.token)).status,200);
@@ -190,6 +194,44 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
       assert.equal(compact.body.viewerId, user.user.id);
       assert.deepEqual(compact.body.risks.map(risk => risk._id).sort(), original.map(risk => risk._id).sort());
       assert.equal(compact.body.risks.some(risk => risk.description || risk.createdBy?.email), false);
+    }
+  });
+
+  await t.test('overlapping manager writes preserve the successful update', async sub => {
+    const created = await api('POST', '/risks', owner.token, seed);
+    const endpoint = '/risks/' + created.body._id;
+    const save = Risk.prototype.save;
+    let release;
+    const bothLoaded = new Promise(resolve => { release = resolve; });
+    let arrivals = 0;
+    sub.mock.method(Risk.prototype, 'save', async function (...args) {
+      if (++arrivals === 2) release();
+      await bothLoaded;
+      return save.apply(this, args);
+    });
+    const results = await Promise.all(['Resolved', 'In Progress'].map(status =>
+      api('PUT', endpoint + '/status', manager.token, { status })));
+    assert.deepEqual(results.map(result => result.status).sort(), [200, 409]);
+    const persisted = await api('GET', endpoint, owner.token);
+    assert.equal(persisted.body.status, results.find(result => result.status === 200).body.status);
+  });
+
+  await t.test('legacy status agrees across registers, summaries and recent rows', async () => {
+    const { insertedId } = await Risk.collection.insertOne({
+      ...seed, createdBy: new mongoose.Types.ObjectId(owner.user.id), score: 12, level: 'High',
+      createdAt: new Date(), title: 'Legacy open report',
+    });
+    try {
+      const list = (await api('GET', '/risks?view=register', manager.token)).body.risks;
+      assert.equal(list.find(row => row._id === String(insertedId)).status, 'Open');
+      const open = list.filter(row => row.status === 'Open').length;
+      const summary = (await api('GET', '/risks/summary', manager.token)).body;
+      const dashboard = (await api('GET', '/risks/dashboard', manager.token)).body;
+      assert.equal(summary.status.open, open);
+      assert.deepEqual(dashboard.summary, summary);
+      assert.equal(dashboard.recentRisks.find(row => row._id === String(insertedId)).status, 'Open');
+    } finally {
+      await Risk.collection.deleteOne({ _id: insertedId });
     }
   });
 

@@ -105,7 +105,7 @@ function summarizeBuckets(buckets) {
   let total = 0;
   for (const { _id, count } of buckets) {
     total += count;
-    const statusKey = statusKeys.get(_id.status);
+    const statusKey = statusKeys.get(_id.status ?? 'Open');
     const levelKey = typeof _id.level === 'string' ? _id.level.toLowerCase() : '';
     if (statusKey) status[statusKey] += count;
     if (Object.hasOwn(level, levelKey)) level[levelKey] += count;
@@ -176,7 +176,7 @@ router.get('/', async (req, res) => {
         .populate('createdBy', 'name')
         .populate('assignedTo', 'name')
         .lean();
-      const risks = rows.map(row => ({ status: 'Open', assignedTo: null, ...row }));
+      const risks = rows.map(row => ({ assignedTo: null, ...row, status: row.status ?? 'Open' }));
       return res.json({ viewerId: req.user.id, risks });
     }
 
@@ -311,8 +311,8 @@ router.put('/:id/assign', requireManager, async (req, res) => {
     }
 
     // Set assignment and automatically change status to Under Review
-    if (String(risk.assignedTo) !== assignedTo) {
-      risk.assignedTo = assignedTo;
+    if (!assignee._id.equals(risk.assignedTo)) {
+      risk.assignedTo = assignee._id;
       risk.status = 'Under Review';
     }
 
