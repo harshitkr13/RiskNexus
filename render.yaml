@@ -4,18 +4,22 @@ services:
     runtime: python
     plan: free
     rootDir: ml
+    autoDeployTrigger: 'off'
     buildCommand: python -m pip install -r requirements.txt && python -m pip check && python -m unittest -v test_predict
     startCommand: gunicorn --bind 0.0.0.0:$PORT predict:app
     healthCheckPath: /health/ready
     envVars:
       - key: PYTHON_VERSION
         value: '3.12.16'
+      - key: ML_SHARED_TOKEN
+        sync: false
 
   - type: web
     name: risknexus-backend
     runtime: node
     plan: free
     rootDir: server
+    autoDeployTrigger: 'off'
     healthCheckPath: /api/health/ready
     buildCommand: npm ci --omit=dev
     startCommand: npm start
@@ -32,14 +36,17 @@ services:
         sync: false
       - key: JWT_SECRET
         sync: false
-      - key: GEMINI_API_KEY
+      - key: ML_SHARED_TOKEN
         sync: false
+      - key: GEMINI_FREE_TIER_ENABLED
+        value: 'false'
 
   - type: web
     name: risknexus-frontend
     runtime: static
     rootDir: client
-    buildCommand: npm ci && CI=true npm run build
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --include=dev && npm run lint && npm run build
     staticPublishPath: build
     routes:
       - type: rewrite
@@ -48,7 +55,7 @@ services:
     envVars:
       - key: NODE_VERSION
         value: '22.24.0'
-      - key: REACT_APP_API_URL
+      - key: VITE_API_URL
         value: https://risknexus-backend.onrender.com
 
 

@@ -1,9 +1,13 @@
+import hmac
 import os
+import re
 from flask import Flask, request, jsonify
 import pandas as pd
 import joblib
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 4096
+TOKEN_PATTERN = re.compile(r"[0-9a-f]{64}")
 
 # Load the model once at startup
 MODEL_PATH = os.path.join(os.path.dirname(__file__), 'risk_priority_model.pkl')
@@ -17,13 +21,20 @@ except Exception as e:
 
 @app.get('/health/ready')
 def readiness():
-    if model_pipeline is None:
+    if model_pipeline is None or not TOKEN_PATTERN.fullmatch(os.environ.get("ML_SHARED_TOKEN", "")):
         return jsonify({"status": "not_ready"}), 503
     return jsonify({"status": "ready"})
 
 
 @app.route('/predict', methods=['POST'])
 def predict():
+    token = os.environ.get("ML_SHARED_TOKEN", "")
+    if not TOKEN_PATTERN.fullmatch(token):
+        return jsonify({"message": "ML prediction service unavailable."}), 503
+    scheme, _, supplied = request.headers.get("Authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not TOKEN_PATTERN.fullmatch(supplied) or not hmac.compare_digest(token, supplied):
+        return jsonify({"message": "Unauthorized."}), 401
+
     if model_pipeline is None:
         return jsonify({"message": "ML model is not loaded properly."}), 500
 

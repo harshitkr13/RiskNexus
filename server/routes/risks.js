@@ -498,15 +498,25 @@ router.get('/:id/ml-prediction', requireManager, async (req, res) => {
       previousIncidents: risk.previousIncidents
     };
 
-    const mlUrl = process.env.ML_SERVICE_URL || 'http://localhost:5001';
-    
+    const mlToken = process.env.ML_SHARED_TOKEN;
+    if (!/^[0-9a-f]{64}$/.test(mlToken ?? '')) {
+      return res.status(503).json({ message: 'ML prediction service is currently unavailable.' });
+    }
+
     const connection = advisoryConnection(res);
     try {
-      const response = await fetch(`${mlUrl}/predict`, {
+      const mlUrl = new URL('/predict', process.env.ML_SERVICE_URL || 'http://localhost:5001');
+      const localHttp = mlUrl.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(mlUrl.hostname);
+      if ((!localHttp && mlUrl.protocol !== 'https:') || mlUrl.username || mlUrl.password) {
+        return res.status(503).json({ message: 'ML prediction service is currently unavailable.' });
+      }
+      const response = await fetch(mlUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${mlToken}`,
         },
+        redirect: 'error',
         body: JSON.stringify(payload),
         signal: AbortSignal.any([connection.signal, AbortSignal.timeout(60000)])
       });
@@ -514,6 +524,9 @@ router.get('/:id/ml-prediction', requireManager, async (req, res) => {
       if (!response.ok) {
         await response.body?.cancel();
         if (connection.signal.aborted) return;
+        if (response.status === 429) {
+          return res.status(429).json({ message: 'ML prediction quota reached. Try again later.' });
+        }
         return res.status(503).json({ message: 'ML prediction service is currently unavailable.' });
       }
 
@@ -550,9 +563,10 @@ router.post('/:id/ai-assessment', requireManager, async (req, res) => {
     return res.status(400).json({ message: 'Invalid risk ID.' });
   }
 
-  // Check if GEMINI_API_KEY is configured
-  if (!process.env.GEMINI_API_KEY) {
-    return res.status(503).json({ message: 'AI assessment is currently unavailable. API key not configured.' });
+  const { GEMINI_FREE_TIER_ENABLED, GEMINI_API_KEY, GEMINI_MODEL } = process.env;
+  if (GEMINI_FREE_TIER_ENABLED !== 'true' || !GEMINI_API_KEY ||
+      !/^gemini-[a-z0-9.-]+$/.test(GEMINI_MODEL ?? '') || GEMINI_MODEL.endsWith('-latest')) {
+    return res.status(503).json({ message: 'AI assessment is currently unavailable.' });
   }
 
   try {
@@ -597,8 +611,8 @@ Provide exactly 3 to 5 mitigation suggestions. Each suggestion should be a clear
     const connection = advisoryConnection(res);
     try {
       if (connection.signal.aborted) return;
-      const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-      const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' }, { timeout: 30000 });
+      const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+      const model = genAI.getGenerativeModel({ model: GEMINI_MODEL }, { timeout: 30000 });
 
       const result = await model.generateContent(prompt, { signal: connection.signal });
       if (connection.signal.aborted) return;
@@ -624,8 +638,11 @@ Provide exactly 3 to 5 mitigation suggestions. Each suggestion should be a clear
       const { summary, potentialImpact, mitigation } = aiResponse;
       res.json({ summary, potentialImpact, mitigation });
 
-    } catch {
+    } catch (error) {
       if (connection.signal.aborted) return;
+      if (error?.status === 429) {
+        return res.status(429).json({ message: 'AI assessment quota reached. Try again later.' });
+      }
       console.error('Gemini assessment failed');
       return res.status(503).json({ message: 'AI assessment is currently unavailable.' });
     } finally {

@@ -1,9 +1,9 @@
 # Draft for a separate Render staging Blueprint. Use only with approval.
 services:
-  - type: pserv
+  - type: web
     name: risknexus-ml-staging
     runtime: python
-    plan: 0.5c-512mb
+    plan: free
     branch: improvement/phase-01-audit
     rootDir: ml
     autoDeployTrigger: 'off'
@@ -13,8 +13,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: '3.12.16'
-      - key: PORT
-        value: '10000'
+      - key: ML_SHARED_TOKEN
+        sync: false
 
   - type: web
     name: risknexus-api-staging
@@ -39,6 +39,10 @@ services:
         sync: false
       - key: ML_SERVICE_URL
         sync: false
+      - key: ML_SHARED_TOKEN
+        sync: false
+      - key: GEMINI_FREE_TIER_ENABLED
+        value: 'false'
 
   - type: web
     name: risknexus-spa-staging
@@ -46,7 +50,7 @@ services:
     branch: improvement/phase-01-audit
     rootDir: client
     autoDeployTrigger: 'off'
-    buildCommand: npm ci && CI=true npm run build
+    buildCommand: npm ci --include=dev && npm run lint && npm run build
     staticPublishPath: build
     routes:
       - type: rewrite
@@ -55,5 +59,5 @@ services:
     envVars:
       - key: NODE_VERSION
         value: '22.24.0'
-      - key: REACT_APP_API_URL
+      - key: VITE_API_URL
         sync: false

@@ -291,10 +291,15 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
     const created = await api('POST', '/risks', owner.token, seed);
     const endpoint = '/risks/' + created.body._id + '/ml-prediction';
     let requestBody;
+    let authorization;
+    let upstreamStatus = 200;
+    let upstreamRequests = 0;
     let markUpstreamClosed;
     let markUpstreamStarted;
     let reply = { prediction: 0, priority: 'Normal Priority', escalationProbability: 0, extra: 'ignored' };
     const stub = require('node:http').createServer(async (req, res) => {
+      upstreamRequests++;
+      authorization = req.headers.authorization;
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       requestBody = JSON.parse(Buffer.concat(chunks));
@@ -304,23 +309,40 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
         return;
       }
       res.setHeader('Content-Type', 'application/json');
+      res.statusCode = upstreamStatus;
+      if (upstreamStatus === 307) res.setHeader('Location', '/redirected');
       res.end(JSON.stringify(reply));
     });
     stub.listen(0, '127.0.0.1');
     await once(stub, 'listening');
     const previousUrl = process.env.ML_SERVICE_URL;
+    const previousToken = process.env.ML_SHARED_TOKEN;
     process.env.ML_SERVICE_URL = 'http://127.0.0.1:' + stub.address().port;
     sub.after(async () => {
       if (stub.listening) await new Promise(resolve => stub.close(resolve));
       if (previousUrl === undefined) delete process.env.ML_SERVICE_URL;
       else process.env.ML_SERVICE_URL = previousUrl;
+      if (previousToken === undefined) delete process.env.ML_SHARED_TOKEN;
+      else process.env.ML_SHARED_TOKEN = previousToken;
     });
     assert.equal((await api('GET', endpoint, employee.token)).status, 403);
+    process.env.ML_SHARED_TOKEN = '';
+    assert.equal((await api('GET', endpoint, manager.token)).status, 503);
+    assert.equal(upstreamRequests, 0);
+    process.env.ML_SHARED_TOKEN = 'ab'.repeat(32);
     const success = await api('GET', endpoint, manager.token);
     assert.equal(success.status, 200);
     assert.deepEqual(success.body, { prediction: 0, priority: 'Normal Priority', escalationProbability: 0 });
     const { title, description, ...features } = seed;
     assert.deepEqual(requestBody, features);
+    assert.equal(authorization, 'Bearer ' + process.env.ML_SHARED_TOKEN);
+    upstreamStatus = 429;
+    assert.equal((await api('GET', endpoint, manager.token)).status, 429);
+    upstreamStatus = 307;
+    const requestsBeforeRedirect = upstreamRequests;
+    assert.equal((await api('GET', endpoint, manager.token)).status, 503);
+    assert.equal(upstreamRequests, requestsBeforeRedirect + 1);
+    upstreamStatus = 200;
     for (const invalid of [{}, { ...reply, escalationProbability: 101 }, { ...reply, priority: 'High Priority' }]) {
       const valid = reply;
       reply = invalid;
@@ -350,7 +372,10 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
     let output = JSON.stringify({...valid, unexpected:'private'});
     let configuredTimeout;
     let requestSignal;
-    sub.mock.method(GoogleGenerativeAI.prototype,'getGenerativeModel',(_params, options) => {
+    let providerCalls = 0;
+    sub.mock.method(GoogleGenerativeAI.prototype,'getGenerativeModel',(params, options) => {
+      providerCalls++;
+      assert.equal(params.model, 'gemini-test-model');
       configuredTimeout = options.timeout;
       return { async generateContent(_prompt, requestOptions) {
         requestSignal = requestOptions.signal;
@@ -359,16 +384,28 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
       }};
     });
     process.env.GEMINI_API_KEY = 'isolated-test-double';
-    sub.after(()=>{process.env.GEMINI_API_KEY='';});
+    process.env.GEMINI_MODEL = 'gemini-test-model';
+    process.env.GEMINI_FREE_TIER_ENABLED = 'false';
+    sub.after(() => {
+      process.env.GEMINI_API_KEY = '';
+      delete process.env.GEMINI_MODEL;
+      delete process.env.GEMINI_FREE_TIER_ENABLED;
+    });
     const {body:risk} = await api('POST','/risks',owner.token,seed);
     const endpoint='/risks/'+risk._id+'/ai-assessment';
     assert.equal((await api('POST',endpoint,owner.token,{})).status,403);
+    assert.equal((await api('POST',endpoint,manager.token,{})).status,503);
+    assert.equal(providerCalls,0);
+    process.env.GEMINI_FREE_TIER_ENABLED = 'true';
     assert.deepEqual((await api('POST',endpoint,manager.token,{})).body,valid);
     assert.equal(configuredTimeout,30000);
     assert.ok(requestSignal instanceof AbortSignal);
     for (output of ['broken',JSON.stringify({...valid,mitigation:[1,2,3]}),new Error('provider timeout')]) {
       assert.equal((await api('POST',endpoint,manager.token,{})).status,503);
     }
+    output = Object.assign(new Error('provider quota'), { status: 429 });
+    assert.equal((await api('POST',endpoint,manager.token,{})).status,429);
+    assert.equal((await api('GET','/risks/'+risk._id,owner.token)).status,200);
   });
   await t.test('JWT expiry, demotion and removed users', async () => {
     const users='/users/employees';
