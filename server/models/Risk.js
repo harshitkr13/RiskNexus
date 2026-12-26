@@ -111,6 +111,7 @@ const riskSchema = new mongoose.Schema(
     },
   },
   {
+    optimisticConcurrency: true,
     timestamps: true, // automatically adds createdAt and updatedAt
   }
 );

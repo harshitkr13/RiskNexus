@@ -13,6 +13,7 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 // Apply the protect middleware to ALL routes in this file.
 // Every request must include a valid JWT token.
+const validateRisk = require('../middleware/validateRisk');
 router.use(protect);
 
 // ─── Helper: Check if a string is a valid MongoDB ObjectId ───────────────────
@@ -44,7 +45,7 @@ const calculateRiskScore = (likelihood, impact) => {
 // The frontend sends: title, description, category, likelihood, impact + ML fields
 // The backend calculates: score, level
 // We automatically set: createdBy = req.user.id, status = "Open"
-router.post('/', async (req, res) => {
+router.post('/', validateRisk, async (req, res) => {
   const { 
     title, description, category, likelihood, impact,
     affectedUsers, financialImpact, regulatoryImpact, detectionDifficulty, previousIncidents
@@ -201,7 +202,7 @@ router.get('/:id', async (req, res) => {
     }
 
     // Employees can only view risks they created or are assigned to
-    const isCreator  = risk.createdBy._id.toString() === req.user.id;
+    const isCreator  = risk.createdBy?._id.toString() === req.user.id;
     const isAssignee = risk.assignedTo && risk.assignedTo._id.toString() === req.user.id;
 
     if (!isCreator && !isAssignee) {
@@ -219,7 +220,7 @@ router.get('/:id', async (req, res) => {
 // Updates a risk's editable fields.
 // Security: only the user who CREATED the risk can edit it.
 // Phase 5: score and level recalculated; score/level cannot be sent by frontend.
-router.put('/:id', async (req, res) => {
+router.put('/:id', validateRisk, async (req, res) => {
   if (!isValidId(req.params.id)) {
     return res.status(400).json({ message: 'Invalid risk ID.' });
   }
@@ -286,6 +287,7 @@ router.put('/:id', async (req, res) => {
     const updatedRisk = await risk.save();
     res.json(updatedRisk);
   } catch (error) {
+    if (error.name === 'VersionError') return res.status(409).json({ message: 'Risk changed. Refresh and retry.' });
     console.error('Update risk error:', error.message);
     res.status(500).json({ message: 'Server error while updating risk.' });
   }
@@ -320,13 +322,15 @@ router.put('/:id/assign', requireManager, async (req, res) => {
 
     // Verify the assignee is a real user (must be an employee)
     const assignee = await User.findById(assignedTo).select('-password');
-    if (!assignee) {
+    if (!assignee || assignee.role !== 'employee') {
       return res.status(404).json({ message: 'Assignee user not found.' });
     }
 
     // Set assignment and automatically change status to Under Review
-    risk.assignedTo = assignedTo;
-    risk.status = 'Under Review';
+    if (String(risk.assignedTo) !== assignedTo) {
+      risk.assignedTo = assignedTo;
+      risk.status = 'Under Review';
+    }
 
     const updatedRisk = await risk.save();
 
@@ -336,6 +340,7 @@ router.put('/:id/assign', requireManager, async (req, res) => {
 
     res.json(updatedRisk);
   } catch (error) {
+    if (error.name === 'VersionError') return res.status(409).json({ message: 'Risk changed. Refresh and retry.' });
     console.error('Assign risk error:', error.message);
     res.status(500).json({ message: 'Server error while assigning risk.' });
   }
@@ -375,6 +380,7 @@ router.put('/:id/status', requireManager, async (req, res) => {
 
     res.json(updatedRisk);
   } catch (error) {
+    if (error.name === 'VersionError') return res.status(409).json({ message: 'Risk changed. Refresh and retry.' });
     console.error('Update status error:', error.message);
     res.status(500).json({ message: 'Server error while updating status.' });
   }

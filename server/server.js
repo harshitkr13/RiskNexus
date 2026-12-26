@@ -5,20 +5,18 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const dotenv = require('dotenv');
-const dns = require('dns');
+
 const connectDB = require('./config/db');
 
 // Load environment variables from .env file
-dotenv.config();
-
-// Use Google DNS for MongoDB Atlas SRV lookup
-dns.setServers(['8.8.8.8']);
-
-// Connect to MongoDB
-connectDB();
+if (require.main === module) dotenv.config();
 
 // Create the Express application
 const app = express();
+// Set only to known ingress addresses/CIDRs where the proxy overwrites X-Forwarded-For.
+if (process.env.TRUSTED_PROXY_CIDRS) {
+  app.set('trust proxy', process.env.TRUSTED_PROXY_CIDRS.split(',').map(value => value.trim()));
+}
 
 // ─── Middleware ────────────────────────────────────────────────────────────────
 
@@ -47,10 +45,22 @@ app.use('/api/risks', require('./routes/risks'));
 // User routes — manager-only endpoints (e.g. list of employees for assignment)
 app.use('/api/users', require('./routes/users'));
 
+// Keep parser and framework diagnostics out of public API responses.
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.type === 'entity.too.large') return res.status(413).json({ message: 'Request too large.' });
+  if (error.status === 400) return res.status(400).json({ message: 'Invalid request.' });
+  return res.status(500).json({ message: 'Unexpected server error.' });
+});
+
 // ─── Start Server ─────────────────────────────────────────────────────────────
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+if (require.main === module) {
+  connectDB().then(() => app.listen(PORT)).catch(() => {
+    console.error('Startup failed. Check database availability and required configuration.');
+    process.exit(1);
+  });
+}
+module.exports = app;

@@ -1,13 +1,11 @@
-// routes/health.js
-// A simple health check route to verify the backend is running
-
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 
-// GET /api/health
-// Returns { status: "OK" } so we can confirm the server is alive
-router.get('/', (req, res) => {
-  res.json({ status: 'OK' });
+router.get('/', (_req, res) => res.json({ status: 'OK' }));
+router.get('/ready', (_req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
 });
 
 module.exports = router;

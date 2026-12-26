@@ -12,11 +12,14 @@ services:
     env: node
     plan: free
     rootDir: server
+    healthCheckPath: /api/health/ready
     buildCommand: npm install
     startCommand: npm start
     envVars:
       - key: ML_SERVICE_URL
         value: https://risknexus-ml.onrender.com
+      - key: CLIENT_ORIGIN
+        value: https://risknexus-frontend.onrender.com
       - key: MONGO_URI
         sync: false
       - key: JWT_SECRET

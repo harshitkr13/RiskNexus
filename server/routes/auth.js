@@ -3,9 +3,12 @@
 
 const express = require('express');
 const router = express.Router();
+const { throttle } = require('../middleware/authThrottle');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const dummyHash = bcrypt.hashSync(require('node:crypto').randomBytes(32).toString('hex'), 10);
+const registrationReply = { message: 'Registration request received. Please sign in.' };
 const protect = require('../middleware/auth').protect;
 
 // ─── Helper: Generate JWT Token ────────────────────────────────────────────────
@@ -22,29 +25,25 @@ const generateToken = (user) => {
 // ─── POST /api/auth/register ───────────────────────────────────────────────────
 // Registers a new user.
 // Steps:
-//   1. Check if email already exists.
+//   1. Validate fields. The unique email index arbitrates concurrent registrations.
 //   2. Hash the password using bcryptjs.
 //   3. Save the new user to MongoDB with role forced to "employee".
 //   4. Return a success message (no JWT — user must login separately).
 //
 // SECURITY: role is always set to "employee" on the backend.
 // Even if the frontend sends role: "manager", it is ignored.
-router.post('/register', async (req, res) => {
+router.post('/register', throttle('register', 20), async (req, res) => {
   const { name, email, password } = req.body;
   // NOTE: we intentionally do NOT read role from req.body
 
   // Basic validation — role is no longer a required field from the client
-  if (!name || !email || !password) {
-    return res.status(400).json({ message: 'Please provide all fields.' });
+  if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      typeof password !== 'string' || !password || Buffer.byteLength(password) > 72) {
+    return res.status(400).json({ message: 'Provide a name, a valid email and a password of up to 72 bytes.' });
   }
 
   try {
-    // 1. Check if a user with this email already exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ message: 'Email is already registered.' });
-    }
-
     // 2. Hash the password
     //    bcrypt.genSalt(10) generates a random "salt" with complexity 10
     //    bcrypt.hash() combines the salt + plain password into a hash
@@ -52,7 +51,7 @@ router.post('/register', async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     // 3. Create and save the new user — role is ALWAYS "employee"
-    const user = await User.create({
+    await User.create({
       name,
       email,
       password: hashedPassword,
@@ -61,9 +60,10 @@ router.post('/register', async (req, res) => {
 
     // 4. Registration successful — return a simple success message.
     //    No JWT is issued here. The user must go to /login to get a token.
-    res.status(201).json({ message: 'User registered successfully' });
+    res.status(201).json(registrationReply);
   } catch (error) {
-    console.error('Register error:', error.message);
+    if (error.code === 11000) return res.status(201).json(registrationReply);
+    console.error('Registration failed');
     res.status(500).json({ message: 'Server error during registration.' });
   }
 });
@@ -74,26 +74,19 @@ router.post('/register', async (req, res) => {
 //   1. Find the user by email.
 //   2. Compare the provided password with the stored hash using bcrypt.
 //   3. If correct, return a JWT token.
-router.post('/login', async (req, res) => {
+router.post('/login', throttle('login', 40), async (req, res) => {
   const { email, password } = req.body;
 
   // Basic validation
-  if (!email || !password) {
+  if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
     return res.status(400).json({ message: 'Please provide email and password.' });
   }
 
   try {
     // 1. Find the user by email
     const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(400).json({ message: 'Invalid email or password.' });
-    }
-
-    // 2. Compare the plain password with the stored hashed password
-    //    bcrypt.compare() hashes the plain password using the same salt
-    //    and checks if the result matches the stored hash
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
+    const isMatch = await bcrypt.compare(password, user?.password || dummyHash);
+    if (!user || !isMatch) {
       return res.status(400).json({ message: 'Invalid email or password.' });
     }
 
