@@ -3,12 +3,13 @@ services:
   - type: pserv
     name: risknexus-ml-staging
     runtime: python
-    plan: starter
+    plan: 0.5c-512mb
     branch: improvement/phase-01-audit
     rootDir: ml
     autoDeployTrigger: 'off'
-    buildCommand: pip install -r requirements-staging.txt && python -m pip check && python -m unittest -v test_predict
+    buildCommand: python -m pip install -r requirements.txt && python -m pip check && python -m unittest -v test_predict
     startCommand: gunicorn --bind 0.0.0.0:$PORT predict:app
+    healthCheckPath: /health/ready
     envVars:
       - key: PYTHON_VERSION
         value: '3.12.16'
@@ -18,7 +19,7 @@ services:
   - type: web
     name: risknexus-api-staging
     runtime: node
-    plan: starter
+    plan: free
     branch: improvement/phase-01-audit
     rootDir: server
     autoDeployTrigger: 'off'

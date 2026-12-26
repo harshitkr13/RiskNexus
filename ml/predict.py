@@ -14,6 +14,14 @@ except Exception as e:
     print(f"Error loading model: {e}")
     model_pipeline = None
 
+
+@app.get('/health/ready')
+def readiness():
+    if model_pipeline is None:
+        return jsonify({"status": "not_ready"}), 503
+    return jsonify({"status": "ready"})
+
+
 @app.route('/predict', methods=['POST'])
 def predict():
     if model_pipeline is None:

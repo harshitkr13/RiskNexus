@@ -29,7 +29,7 @@ Public registration creates employee accounts. The API issues expiring JWTs and 
 
 ## Run locally
 
-Install Node.js **20.19.0 or newer**, npm, MongoDB and Python. Verification used Node 20.19.0 and 22.22.2, MongoDB 7.0.24 and Python 3.12.4. Use a disposable local database and keep credentials in your shell or ignored local dotenv files.
+Install Node.js **20.19.0 or newer**, npm, MongoDB and Python. The hosted blueprints pin Node 22.24.0 and Python 3.12.16. Use Python 3.12 for the pinned ML dependencies and a disposable local MongoDB database. Keep credentials in your shell or ignored local dotenv files.
 
 Start MongoDB on loopback with an existing writable data directory. In PowerShell, for example:
 
@@ -66,7 +66,7 @@ npm ci
 npm start
 ~~~
 
-Open [localhost:3000](http://localhost:3000). The API defaults to port 5000. [Readiness](http://localhost:5000/api/health/ready) should return HTTP 200 after API startup with an active MongoDB connection. The Flask service has its own startup.
+Open [localhost:3000](http://localhost:3000). The API defaults to port 5000 and its [readiness endpoint](http://localhost:5000/api/health/ready) returns HTTP 200 after API startup with an active MongoDB connection. The [ML readiness endpoint](http://localhost:5001/health/ready) returns HTTP 200 after the saved model loads. Use Gunicorn on Linux for the hosted entry point.
 
 For a local manager demonstration, register a separate account in the UI. In a Mongo shell connected to the disposable database, replace the example address below with that account's address, then sign in again to obtain a manager token.
 
@@ -104,4 +104,4 @@ Serve `client/build` as static assets with an `index.html` fallback for client-s
 
 With 6,000 synthetic risks, the paged manager register transferred 25 risks on its first page. The risk response fell from 1,583,888 to 6,711 uncompressed bytes, and median navigation-to-rows time fell from 4.52 seconds to 354 milliseconds across three local Chromium samples per build. These figures describe the documented fixture and machine. [Benchmark methodology and raw evidence](docs/audit/PERFORMANCE_REPORT.md#phase-06b-manager-register-pagination)
 
-The register still performs exact counts and can scan records for substring search. The employee register and assignment directory still load all visible entries. CRA has residual dependency advisories. Live Gemini, Render staging, production index rollout and screen-reader workflows remain unverified. The checked-in ML artifact loads with the tested environment. Python dependencies remain unpinned. [Final readiness assessment](docs/audit/FINAL_READINESS_REPORT.md) · [Interview guide](docs/INTERVIEW_GUIDE.md)
+The register still performs exact counts and can scan records for substring search. The employee register and assignment directory still load all visible entries. CRA has residual dependency advisories. Live Gemini, Render staging, production index rollout and screen-reader workflows remain unverified. Both Render blueprints use `ml/requirements.txt` to install the compatible environment for the checked-in ML artifact. [Current release assessment](docs/audit/RELEASE_READINESS_REPORT.md) · [Interview guide](docs/INTERVIEW_GUIDE.md)

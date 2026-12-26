@@ -17,6 +17,16 @@ class PredictionContract(unittest.TestCase):
         self.assertIn(result.json["prediction"], [0, 1])
         self.assertTrue(0 <= result.json["escalationProbability"] <= 100)
 
+    def test_readiness_requires_the_saved_model(self):
+        ready = self.client.get("/health/ready")
+        self.assertEqual(ready.status_code, 200)
+        self.assertEqual(ready.json, {"status": "ready"})
+
+        with patch.object(predict, "model_pipeline", None):
+            unavailable = self.client.get("/health/ready")
+        self.assertEqual(unavailable.status_code, 503)
+        self.assertEqual(unavailable.json, {"status": "not_ready"})
+
     def test_invalid_payload(self):
         for data in ([], {}, {"category": "Other"}):
             self.assertEqual(self.client.post("/predict", json=data).status_code, 400)
