@@ -93,3 +93,7 @@ Chromium passed all 70 route/viewport checks across 360, 390, 768, 1024 and 1440
 ## Phase 07 verification
 
 Re-ran the 13 backend subtests on Node 20.19.0 and 22.22.2, two React component tests, four Python tests, ESLint and the CI production build. Verified compiled public and authenticated workspace pages against disposable local services. [Readiness evidence](FINAL_READINESS_REPORT.md#verified-local-release-checks)
+
+## Phase 08D Vite and zero-cost hosting
+
+The 13 backend subtests, the two migrated React tests, six Flask tests, and ESLint passed. A clean Linux Node 22.24.0 install and Vite build passed. Browser verification covered 42 Chromium route and viewport checks, Firefox smoke, real Vite preview refresh and the manager register seeded with 6,000 synthetic risks. The paired CRA/Vite screenshots were visually inspected and matched pixel-for-pixel. Public ML prediction returned 401 without a token, and the real authenticated Express-to-Gunicorn call succeeded. Gemini was disabled locally with quota handling covered by mocks. [Full results and screenshots](phase08d/VITE_MIGRATION_REPORT.md#functional-and-visual-verification)

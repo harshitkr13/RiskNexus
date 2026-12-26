@@ -1,10 +1,10 @@
 # Project state
 
 - Repository is RiskNexus. Branch is `improvement/phase-01-audit`, based on `950e9c3`. Existing untracked report, interview guide and PDF generation files were preserved.
-- React 18 with CRA and React Router, Express 4 with Mongoose and MongoDB, Flask with a serialized scikit-learn model, optional Gemini advisory. Render blueprint declares the three services.
+- React 18 with Vite and React Router, Express 4 with Mongoose and MongoDB, Flask with a serialized scikit-learn model, optional Gemini advisory. Render blueprints declare the Free SPA, API and ML services.
 - Public registration creates employee accounts. Sign-in returns a seven-day JWT. Client routes check stored tokens for navigation. Express checks authorization and limits assignment/status changes to managers. Employees see own and assigned risk records. Scores are computed server-side from likelihood and impact; the ML result and AI advisory are separate.
 - Models are User and Risk. User email has a unique index; Risk references creator and optional assignee. Risk status and severity are enumerated. Repository includes a trusted model artifact and training dataset.
-- Configuration keys are `MONGO_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`, `ML_SERVICE_URL`, `GEMINI_API_KEY`, `PORT` and `REACT_APP_API_URL`. Local tests injected temporary DB and JWT settings, and disabled Gemini.
+- The frontend uses public `VITE_API_URL`. The API and Flask share a separate `ML_SHARED_TOKEN`. Atlas and JWT secrets stay on the API. Gemini defaults to disabled. See the [environment table](phase08c/STAGING_RUNBOOK.md#environment-values).
 - Start with [audit findings](AUDIT_REPORT.md), [tests](TEST_REPORT.md) and [Phase 02 plan](EXECUTION_PLAN.md). The browser and API observations are in [baseline/results.json](baseline/results.json).
 
 ## Phase 02 backend milestone
@@ -66,3 +66,7 @@ The isolated local rehearsal used a pinned Linux ML environment and synthetic Mo
 ## Phase 08C local release candidate
 
 Both Render blueprints now pin the tested runtimes and use the same Python requirements, Gunicorn start command and ML readiness endpoint. The scoped CRA CSS-minimizer serializer patch addresses that build path. Hosted staging and production remain NO-GO. See the [current release decision](PHASE_08C_RELEASE_READINESS.md) and [staging runbook](phase08c/STAGING_RUNBOOK.md).
+
+## Phase 08D Vite and zero-cost hosting
+
+Vite and Vitest replaced CRA's build and test tooling. The Render static output and SPA rewrite retain their existing paths. Public Flask predictions now require the server-to-server bearer token and hosted requests use HTTPS. Both blueprints use Render Free services, with Atlas Free supplied separately. Hosted stages remain pending. [Migration report](phase08d/VITE_MIGRATION_REPORT.md) · [₹0 runbook](phase08c/STAGING_RUNBOOK.md)

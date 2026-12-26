@@ -29,7 +29,7 @@ Public registration creates employee accounts. The API issues expiring JWTs and 
 
 ## Run locally
 
-Install Node.js **20.19.0 or newer**, npm, MongoDB and Python. The hosted blueprints pin Node 22.24.0 and Python 3.12.16. Use Python 3.12 for the pinned ML dependencies and a disposable local MongoDB database. Keep credentials in your shell or ignored local dotenv files.
+Use Node.js **22.24.0**, npm, MongoDB and Python 3.12.16 to match the hosted blueprints. The frontend uses Vite and Vitest. Use a disposable local MongoDB database and keep credentials in your shell or ignored local dotenv files.
 
 Start MongoDB on loopback with an existing writable data directory. In PowerShell, for example:
 
@@ -66,7 +66,7 @@ npm ci
 npm start
 ~~~
 
-Open [localhost:3000](http://localhost:3000). The API defaults to port 5000 and its [readiness endpoint](http://localhost:5000/api/health/ready) returns HTTP 200 after API startup with an active MongoDB connection. The [ML readiness endpoint](http://localhost:5001/health/ready) returns HTTP 200 after the saved model loads. Use Gunicorn on Linux for the hosted entry point.
+Open [localhost:3000](http://localhost:3000). The API defaults to port 5000 and its [readiness endpoint](http://localhost:5000/api/health/ready) returns HTTP 200 after API startup with an active MongoDB connection. For optional ML, generate a 32-byte hex secret and set it as `ML_SHARED_TOKEN` in both the API and Flask environments. The [ML readiness endpoint](http://localhost:5001/health/ready) returns HTTP 200 when the saved model and token are available. Use Gunicorn on Linux for the hosted entry point.
 
 For a local manager demonstration, register a separate account in the UI. In a Mongo shell connected to the disposable database, replace the example address below with that account's address, then sign in again to obtain a manager token.
 
@@ -81,9 +81,10 @@ db.users.updateOne({ email: "manager@example.test" }, { $set: { role: "manager" 
 |---|---|---|
 | API | `MONGO_URI`, `JWT_SECRET` | Required. Use a random signing secret. Production rejects secrets shorter than 32 bytes. |
 | API | `PORT`, `CLIENT_ORIGIN` | Defaults to `5000` and `http://localhost:3000`. Set the actual frontend origin when hosting separately. |
-| API | `ML_SERVICE_URL`, `GEMINI_API_KEY` | ML defaults to `http://localhost:5001`. Leave the Gemini key unset for local core workflows. Never expose it to the frontend. |
+| API and ML | `ML_SHARED_TOKEN` | Required for predictions. Use the same 64-character lowercase hex secret on the API and ML services, with a separate value per environment. |
+| API | `ML_SERVICE_URL`, `GEMINI_FREE_TIER_ENABLED`, `GEMINI_API_KEY`, `GEMINI_MODEL` | ML defaults to `http://localhost:5001`. Hosted ML uses HTTPS. Gemini defaults to disabled and requires a separately approved unbilled Free project and eligible model. |
 | API | `TRUSTED_PROXY_CIDRS` | Optional comma-separated trusted ingress addresses or CIDRs. Leave unset locally. Configure only where ingress overwrites forwarding headers. |
-| Frontend | `REACT_APP_API_URL` | Defaults to `http://localhost:5000`. Use the API base URL without the `/api` suffix. Set before building. |
+| Frontend | `VITE_API_URL` | Defaults to `http://localhost:5000`. Use the API origin without the `/api` suffix. Set before starting Vite or building. This is public. |
 | ML | `PORT` | Optional for direct `python predict.py`, which defaults to 5001. The Flask CLI and Render Gunicorn command pass the port explicitly. |
 
 ### Tests and production build
@@ -94,14 +95,14 @@ Run the commands from the directories shown. The API suite launches its own temp
 |---|---|
 | `server/` | `npm test` |
 | `ml/` | `python -m unittest -v test_predict` using the environment with ML dependencies |
-| `client/` | `node node_modules/react-scripts/bin/react-scripts.js test --watchAll=false --runInBand` |
-| `client/` | `node node_modules/eslint/bin/eslint.js --no-eslintrc --config node_modules/eslint-config-react-app/index.js src --ext .js --max-warnings 0` |
+| `client/` | `npm test` |
+| `client/` | `npm run lint` |
 | `client/` | `npm run build` after setting the build-time API URL |
 
-Serve `client/build` as static assets with an `index.html` fallback for client-side routes. Keep API credentials on the backend. The [test report](docs/audit/TEST_REPORT.md) records the exercised cases and environments.
+Serve `client/build` as static assets with an `index.html` fallback for client-side routes. Run `npm run preview` from `client/` to check a local production build. Keep service credentials on the backend. The [test report](docs/audit/TEST_REPORT.md) records the exercised cases and environments.
 
 ## Verified performance and limits
 
 With 6,000 synthetic risks, the paged manager register transferred 25 risks on its first page. The risk response fell from 1,583,888 to 6,711 uncompressed bytes, and median navigation-to-rows time fell from 4.52 seconds to 354 milliseconds across three local Chromium samples per build. These figures describe the documented fixture and machine. [Benchmark methodology and raw evidence](docs/audit/PERFORMANCE_REPORT.md#phase-06b-manager-register-pagination)
 
-The register still performs exact counts and can scan records for substring search. The employee register and assignment directory still load all visible entries. CRA has residual dependency advisories. Live Gemini, Render staging, production index rollout and screen-reader workflows remain unverified. Both Render blueprints use `ml/requirements.txt` to install the compatible environment for the checked-in ML artifact. [Current release assessment](docs/audit/RELEASE_READINESS_REPORT.md) · [Interview guide](docs/INTERVIEW_GUIDE.md)
+The register still performs exact counts and can scan records for substring search. The employee register and assignment directory still load all visible entries. Live Gemini, Render staging, production index rollout and screen-reader workflows remain unverified. Both Render blueprints use `ml/requirements.txt` to install the compatible environment for the checked-in ML artifact. [Current release assessment](docs/audit/RELEASE_READINESS_REPORT.md) · [₹0 deployment runbook](docs/audit/phase08c/STAGING_RUNBOOK.md) · [Interview guide](docs/INTERVIEW_GUIDE.md)

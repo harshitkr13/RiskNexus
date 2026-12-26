@@ -1,0 +1,112 @@
+{
+  "checks": [
+    {
+      "label": "anonymous API",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "label": "employee manager summary",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "label": "owner reads risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "manager reads risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "employee edits own risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "manager assigns employee",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "assignee reads risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "manager sets status",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "ML",
+      "status": 200,
+      "expected": 200,
+      "prediction": 0
+    },
+    {
+      "label": "AI disabled",
+      "status": 503,
+      "expected": 503
+    },
+    {
+      "label": "invalid category update",
+      "status": 400,
+      "expected": 400
+    },
+    {
+      "label": "browser registration, login and risk creation",
+      "result": "pass",
+      "firstLoginTab": "email"
+    },
+    {
+      "label": "overlapping updates to different manager rows",
+      "result": "pass"
+    },
+    {
+      "label": "owner zero edit, queue assignment and resolution, assignee permissions, ML and AI feedback, fallback",
+      "result": "pass"
+    },
+    {
+      "label": "keyboard skip, focus, current navigation and risk detail link",
+      "result": "pass"
+    },
+    {
+      "label": "stale edit retains draft and offers latest saved record",
+      "result": "pass"
+    },
+    {
+      "label": "duplicate Gemini clicks coalesce and leaving cancels ML retry",
+      "result": "pass"
+    },
+    {
+      "label": "owner deletes risk",
+      "status": 200,
+      "expected": 200
+    }
+  ],
+  "widths": [
+    390,
+    768,
+    1440
+  ],
+  "routeVisits": 42,
+  "pageErrors": 0,
+  "pagination": {
+    "records": 6000,
+    "employeeCount": 3,
+    "rows": 25,
+    "initialCalls": [
+      "/api/users/employees",
+      "/api/risks/register"
+    ],
+    "docsExamined": 6000
+  },
+  "dashboardRequests": [
+    "/api/risks/dashboard"
+  ],
+  "screenshotPairs": 5,
+  "pixelIdenticalPairs": 5
+}

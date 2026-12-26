@@ -1,5 +1,7 @@
 # RiskNexus Phase 08C release readiness
 
+This is the pre-migration record. The [Phase 08D result](phase08d/VITE_MIGRATION_REPORT.md) supersedes the CRA recommendation and deployment topology below. Use the [₹0 runbook](phase08c/STAGING_RUNBOOK.md) for current hosted decisions.
+
 | Environment | Verdict | Basis |
 |---|---|---|
 | Local release candidate | **GO** | Shared pinned Linux ML installation, model-aware readiness, compatible CSS compiler dependency patch, builds and local regression. |
@@ -37,7 +39,7 @@ The [migration proposal](phase08c/CRA_TO_VITE_PROPOSAL.md) preserves the React S
 
 ## Remaining gates and exact approvals
 
-1. **Developer, next phase.** Authorize pushing the exact candidate SHA on `improvement/phase-01-audit`. Separately authorize using or provisioning the named staging resources, spend cap, staging-only database access and credential configuration, and the staging deploy. The [staging runbook](phase08c/STAGING_RUNBOOK.md) lists the environment values and estimated $7/month compute with a free API and database.
+1. **Developer, next phase.** Authorize pushing the exact reviewed SHA on `improvement/phase-01-audit` separately from provisioning or using the staging resources, configuring credentials and deploying. The current [₹0 runbook](phase08c/STAGING_RUNBOOK.md) lists the approved architecture constraints and environment values.
 2. **Security owner and developer.** Confirm CRA build controls for the staging rehearsal. Explicitly approve the CRA-to-Vite scope before implementation. Require staged remediation evidence or a signed exception before approving production. Resolve production ML access because the current production Blueprint declares a public inference service.
 3. **Release owner and database owner.** Verify actual hosted versions, health and ingress, MongoDB index rollout privileges and production backup/restore timing. Identify stable deploy IDs and artifacts for all three services and rehearse rollback on staging. Authorize any production database inventory, index creation, conflict resolution or recovery separately.
 4. **Developer and release owner.** Separately authorize PR creation, a merge into the identified stable branch and production deployment of the reviewed SHA and configuration. Confirm the auto-deploy impact before pushing or merging. Keep Gemini disabled for the core release unless separately approved by the developer and provider/data owner for credentials, synthetic data, requests and spend. [Rollback and Gemini procedures](PHASE_08B_RELEASE_GATES.md#4-integration-and-gemini)

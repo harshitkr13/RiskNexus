@@ -2,7 +2,7 @@
 
 Remote steps are pending explicit developer approval.
 
-Use the [Phase 08C staging runbook](phase08c/STAGING_RUNBOOK.md) for the exact deployment steps, environment configuration and cost. Use the [Phase 08B release gates](PHASE_08B_RELEASE_GATES.md) for the MongoDB preflight, recovery rehearsal and Gemini procedure.
+Use the [₹0 staging runbook](phase08c/STAGING_RUNBOOK.md) for deployment steps, provider limits, environment configuration and charge prevention. Use the [Phase 08B release gates](PHASE_08B_RELEASE_GATES.md#3-mongodb-indexes-and-recovery) for the index and recovery rehearsal evidence. Current changes and verification are in the [Phase 08D report](phase08d/VITE_MIGRATION_REPORT.md).
 
 ## 1. Establish the release and rollback targets
 
@@ -13,9 +13,10 @@ Use the [Phase 08C staging runbook](phase08c/STAGING_RUNBOOK.md) for the exact d
 ## 2. Verify configuration and MongoDB
 
 - [ ] Confirm the effective Node and Python versions and dependency integrity. The blueprints pin Node 22.24.0 and Python 3.12.16, use npm ci for Node services and install the shared pinned ML requirements. Record the model SHA-256 and verify Linux model startup. [Render Node version selection](https://render.com/docs/node-version)
-- [ ] Build the frontend with `REACT_APP_API_URL` set to the target HTTPS API base without `/api`. Check the SPA rewrite to `/index.html` and direct-route reload.
+- [ ] Build the frontend with `VITE_API_URL` set to the target public HTTPS API origin without `/api`. Serve the Vite `build` directory and check the SPA rewrite to `/index.html` and direct-route reload.
 - [ ] Set API `MONGO_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`, `ML_SERVICE_URL` and platform `PORT`. Use a random production signing secret of at least 32 bytes. Preserve the signing secret across a routine deploy if session continuity is required. Configure `TRUSTED_PROXY_CIDRS` only after confirming ingress trust and header rewriting. Verify actual CORS and observed client-IP quota behavior.
-- [ ] Leave Gemini disabled until its provider, credentials and data handling are approved. Configure the key only on the backend. Validate the disabled flow first and use approved synthetic text for live verification.
+- [ ] Confirm ₹0 capacity on a Hobby workspace without a payment method. Use Render Free web services and an Atlas Free cluster. Set the same environment-specific `ML_SHARED_TOKEN` on Express and Flask and use the ML service's public HTTPS origin. Require anonymous inference to return 401. Use the public readiness path to verify deployment health.
+- [ ] Leave Gemini disabled until the unbilled Free project, concrete eligible model, credentials and data handling are approved. Configure the key only on the API. Verify disabled and quota-exhausted behavior and use approved synthetic text for any live verification.
 - [ ] Database owner rehearses connectivity, DNS, TLS, network rules and least privilege in staging. Verify backups and restore in isolation. Check existing index definitions, uniqueness conflicts, privileges and storage/replication impact before approving rollout.
 - [ ] Explicitly verify unique `users.email`, partial unique `risks.{createdBy:1, submissionKey:1}` for present submission keys, `risks.{createdBy:1, createdAt:-1}`, `risks.{assignedTo:1, createdAt:-1}`, and the AuthWindow TTL index on `expiresAt` with zero-second expiry. Resolve conflicts under a separate authorized data plan. Rehearse the builds on representative staging volume, confirm responsible identity and automatic index behavior, and monitor load during rollout. API readiness alone does not verify index presence. [MongoDB index builds](https://www.mongodb.com/docs/manual/core/index-creation/)
 
@@ -23,7 +24,7 @@ Use the [Phase 08C staging runbook](phase08c/STAGING_RUNBOOK.md) for the exact d
 
 1. Start the ML service with the blueprint's Gunicorn command and verified dependency set. Require ML readiness 200 and a known synthetic prediction through the API.
 2. Start the API with isolated staging MongoDB and verify liveness, readiness, index presence, auth quotas, CORS and advisory fallback. Test the SPA against that API, including direct links, employee creation and ownership, manager dashboard and paging, assignment/status changes and mobile layouts. [Render health checks](https://render.com/docs/health-checks)
-3. Record staging results and the rollout/rollback identifiers. Obtain developer and release-owner approval for production, database-owner approval for index work, and security-owner acceptance or remediation of CRA tooling risks. Obtain provider/data approval before enabling Gemini.
+3. Record staging results, quota headroom and rollout/rollback identifiers. Obtain developer and release-owner approval for production and database-owner approval for index work. Obtain provider/data approval before enabling Gemini.
 4. Release ML first if its deploy changes, then API, then SPA. Keep the old frontend until the new API passes checks for both the previous client contract and the paged register. If an upstream change breaks the old API, coordinate a maintenance window or stage a backward-compatible endpoint.
 5. Confirm the deployed SHA per service. Run non-mutating post-release health and routing checks first. Use designated synthetic accounts and approved synthetic writes for workflow smoke tests only if authorized.
 
