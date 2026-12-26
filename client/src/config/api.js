@@ -1,7 +1,7 @@
 // client/src/config/api.js
 // Centralized API configuration for RiskFlow frontend
-// Falls back to http://localhost:5000 in local development if REACT_APP_API_URL is not set
+// Falls back to the local API if VITE_API_URL is unset.
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 export default API_BASE_URL;

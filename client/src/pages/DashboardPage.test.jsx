@@ -1,10 +1,10 @@
-/* eslint-env jest */
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import DashboardPage from './DashboardPage';
 
-const mockNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({
+const { mockNavigate } = vi.hoisted(() => ({ mockNavigate: vi.fn() }));
+vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
   Link: () => null,
 }));
@@ -12,9 +12,9 @@ jest.mock('react-router-dom', () => ({
 describe('account lookup', () => {
   let root;
   let element;
-  const priorFetch = global.fetch;
+  const priorFetch = globalThis.fetch;
   beforeEach(() => {
-    global.IS_REACT_ACT_ENVIRONMENT = true;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     element = document.createElement('div');
     root = createRoot(element);
     localStorage.setItem('token', 'header.' + btoa(JSON.stringify({ role: 'employee' })) + '.signature');
@@ -23,12 +23,12 @@ describe('account lookup', () => {
   afterEach(() => {
     act(() => root.unmount());
     localStorage.clear();
-    global.fetch = priorFetch;
-    delete global.IS_REACT_ACT_ENVIRONMENT;
+    globalThis.fetch = priorFetch;
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
   });
 
   async function open(status, body) {
-    global.fetch = jest.fn().mockResolvedValue({ status, ok: status === 200, json: async () => body });
+    globalThis.fetch = vi.fn().mockResolvedValue({ status, ok: status === 200, json: async () => body });
     await act(async () => root.render(<DashboardPage />));
   }
 

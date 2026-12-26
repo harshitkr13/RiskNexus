@@ -1,6 +1,6 @@
-// src/index.js
+// src/index.jsx
 // This is the React entry point.
-// It mounts the <App /> component into the <div id="root"> in public/index.html.
+// It mounts the <App /> component into the <div id="root"> in index.html.
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';
