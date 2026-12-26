@@ -1,5 +1,7 @@
 # CRA residual dependency risk · Phase 08B
 
+The [Phase 08C CRA decision](PHASE_08C_RELEASE_READINESS.md#cra-decision) records the scoped CSS-minimizer fix, current audit and migration recommendation. The paths below describe the Phase 08B audit.
+
 **Decision.** Permit a synthetic staging rehearsal after the build isolation controls below are in place and the developer approves provisioning. Production requires written security-owner acceptance or verified remediation. Block promotion if the dev server or middleware is exposed, untrusted builds can reach secrets or release artifacts, or a flagged path is reachable in the shipped application.
 
 ## Evidence

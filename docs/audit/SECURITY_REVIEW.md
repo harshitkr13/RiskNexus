@@ -1,6 +1,6 @@
 # Phase 06 security review
 
-See the [Phase 08B CRA assessment](CRA_RELEASE_RISK.md) for the current dependency evidence, controls and release decision.
+See the [Phase 08C CRA decision](PHASE_08C_RELEASE_READINESS.md#cra-decision) for current remediation and the [Phase 08B path inventory](CRA_RELEASE_RISK.md) for the original dependency evidence.
 
 | Control | Status | Local evidence and remaining risk |
 |---|---|---|

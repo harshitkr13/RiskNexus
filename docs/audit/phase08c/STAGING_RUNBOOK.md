@@ -1,0 +1,41 @@
+# Phase 08C hosted staging runbook
+
+The local candidate is ready for a synthetic hosted rehearsal after approval. Use the [staging Blueprint](../phase08b/render-staging.yaml) in its own project and environment. The repository root Blueprint describes production. This runbook requires no Gemini calls.
+
+## Infrastructure and estimated cost
+
+| Service | Proposed plan | Reason and lower-cost option |
+|---|---|---|
+| SPA | Render Static, **$0 compute** | Serves the optimized CRA `build` directory with the SPA rewrite. Build minutes and outbound bandwidth share workspace allowances. |
+| API | Render Free, **$0 compute** | Can call a paid private ML service in the same region. Cold starts, the shared 750 free instance hours per workspace per month and the lack of shell access limit staging. If warm or shell-assisted verification is required, use existing authorized capacity or request `0.5c-512mb` at **$7/month**. |
+| ML | Render Private Service `0.5c-512mb`, **$7/month** | Keeps the unauthenticated inference endpoint private. Render has no free private-service plan. An already authorized Linux host with a private route from the API can avoid new Render compute charges. A public free service does not satisfy the private inference gate. Check memory and tail latency before accepting the smallest instance. |
+| MongoDB | Existing authorized nonproduction capacity or a separate Atlas Free cluster, **$0 base** | Sufficient for a small synthetic smoke fixture if network rules and the storage limit permit it. Atlas Free has no managed backups. Use an authorized dump/restore rehearsal on disposable data for this gate. Use a suitable approved tier for managed recovery validation. |
+
+Budget **$7/month** in incremental compute on a Hobby workspace with a free API and database, or **$14/month** if the staging API needs paid compute. Workspace subscription, overages, higher memory needs and database backup charges can change the total. Confirm the estimate and free-tier suitability before authorizing provisioning. [Render pricing](https://render.com/pricing) · [Free plan limits](https://render.com/docs/free) · [Atlas pricing](https://www.mongodb.com/pricing) · [Atlas Free limitations](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/)
+
+## Environment values
+
+| Variable | Where to configure | Purpose and source | Local `.env.example` |
+|---|---|---|---|
+| `MONGO_URI` | API service secret | TLS URI from the approved staging MongoDB project or operator. Use a staging-only principal and target database. | Yes, loopback example in `server/.env.example`. |
+| `JWT_SECRET` | API service secret | Generate a unique random value of at least 32 bytes in the developer's approved secret manager and retain it across ordinary staging redeploys. | Yes, blank. |
+| `CLIENT_ORIGIN` | API service environment | Exact HTTPS origin assigned to the staging SPA, without a path or trailing slash. | Yes, loopback origin. |
+| `ML_SERVICE_URL` | API service environment | Copy the ML service's internal hostname and port from Render Connect and form `http://<internal-host>:10000` in the shared region. | Yes, loopback URL. |
+| `REACT_APP_API_URL` | SPA build environment | HTTPS staging API origin from Render, without `/api` or trailing slash. CRA embeds this value in the public bundle. | Yes, loopback URL in `client/.env.example`. |
+| `NODE_VERSION` | API and SPA build environments | `22.24.0` from the Blueprint, used to select the tested Render Node release. | No. |
+| `NODE_ENV` | API service environment | `production` from the Blueprint so runtime configuration is validated as deployed. CRA selects production mode when building. | No. |
+| `PYTHON_VERSION` | ML build environment | `3.12.16` from the Blueprint. Dependencies are pinned in `ml/requirements.txt`. | No. |
+| `PORT` | API and ML service environments | Render supplies the API port. The private service pins `10000` in the Blueprint and binds Gunicorn to it. | API only, local `5000`. The local Flask command already takes a port. |
+| `GEMINI_API_KEY` | Optional API service secret | Omit for the core rehearsal. If later approved, obtain a distinct limited staging key from the authorized provider project. | Yes, blank. |
+| `TRUSTED_PROXY_CIDRS` | Optional API service environment | Leave unset at first. The platform owner supplies only the trusted ingress peers whose forwarded headers are verified. | Optional commented placeholder. |
+| `CI` | SPA build command | `true` for the hosted production compilation so build warnings are surfaced as failures. | No. |
+
+## Deployment procedure after approval
+
+1. Record the exact release commit, workspace, region, deployment window, owner and spend cap. Authorize the candidate-branch push separately. Check the branch target and all existing Git or Blueprint subscriptions first so the push cannot inadvertently trigger a production deploy. Keep the staging Blueprint's auto-sync and all service auto-deploy disabled.
+2. Verify the frontend build job has registry and artifact access only as needed. Keep database, signing and provider secrets outside the frontend environment. Restrict builds and deploys to the reviewed commit. Confirm workspace quotas and sign off the [CRA build controls](../CRA_RELEASE_RISK.md#required-build-controls) before using hosted build resources.
+3. Prepare a staging-only MongoDB database or cluster with a scoped principal and restricted ingress. Confirm DNS, TLS, indexes and topology against the [Phase 08B preflight](../PHASE_08B_RELEASE_GATES.md#3-mongodb-indexes-and-recovery). Confirm permission to create missing staging indexes, then verify all five declared definitions after startup. Use generated records and rehearse restore into a second disposable namespace.
+4. In the staging project, create or select the approved resources. For a new Blueprint, select `improvement/phase-01-audit` and set Blueprint Path to `docs/audit/phase08b/render-staging.yaml`. Confirm distinct service names, a common region for API and ML, the free API plan and the authorized private ML plan before applying. Use manual deploys for the exact commit. A first Blueprint activation can start services together. If final cross-service URLs are not yet available, start with the authorized ML resource, obtain its internal address, and populate the API and SPA settings before accepting their deployments. Redeploy only the affected staging services after correcting initial wiring.
+5. Verify in order **ML → API → SPA**. ML build logs must show a clean pinned install and passing tests. ML `GET /health/ready` must return 200, and the API's authorized ML request must return a prediction from the private service. Confirm ML has no public ingress. API `GET /api/health` and `GET /api/health/ready` must return 200 and the expected indexes must exist. Verify SPA direct navigation to `/login` and authenticated routes, compiled API origin, HTTPS and API preflight headers for both the expected and an unlisted origin.
+6. Register two synthetic employees and one synthetic manager account. Assign the manager role through the approved staging DB identity and sign in again. Create a synthetic Operational risk with likelihood 3, impact 4 and model features affected users 1, financial and regulatory impact 0, detection difficulty 1 and prior incidents 0. Expect rule score 12 and High severity. Verify manager-only advisory access and a normal-priority model response. Advance the record from Open through assignment to Under Review, In Progress and Resolved. Check assignee visibility and unrelated employee denial. With a seeded register above 25 records, verify paging, filtering, score order and a mobile direct-route reload. Verify disabled Gemini 503 and account-service error recovery. Use a deliberately temporary failure only in the authorized staging context.
+7. Record service SHAs and deploy IDs, configured runtimes, artifact identifiers, index definitions, cold start behavior and smoke results. Capture known-good rollback artifacts and rehearse the compatible service set. Check hosted database restore timing and record any differences from production. A free staging pass does not establish production capacity or a managed backup RTO. Hold promotion until [production gates](../PHASE_08C_RELEASE_READINESS.md) are closed.

@@ -2,7 +2,7 @@
 
 Remote steps are pending explicit developer approval.
 
-Use the [Phase 08B release gates](PHASE_08B_RELEASE_GATES.md) for the isolated staging configuration, tested model dependency set, MongoDB preflight and recovery rehearsal, provider procedure and per-action approvals. The production blueprint's unpinned Python install failed the Linux model load locally. Do not promote that configuration.
+Use the [Phase 08C staging runbook](phase08c/STAGING_RUNBOOK.md) for the exact deployment steps, environment configuration and cost. Use the [Phase 08B release gates](PHASE_08B_RELEASE_GATES.md) for the MongoDB preflight, recovery rehearsal and Gemini procedure.
 
 ## 1. Establish the release and rollback targets
 
@@ -12,7 +12,7 @@ Use the [Phase 08B release gates](PHASE_08B_RELEASE_GATES.md) for the isolated s
 
 ## 2. Verify configuration and MongoDB
 
-- [ ] Confirm supported Node versions on the API and frontend build services. Record effective runtime and npm versions. Verify lockfile-based clean installs. The current blueprint uses npm install. Adopt npm ci only in an approved configuration change. Verify Linux Python, the installed dependency set and the model artifact. [Render Node version selection](https://render.com/docs/node-version)
+- [ ] Confirm the effective Node and Python versions and dependency integrity. The blueprints pin Node 22.24.0 and Python 3.12.16, use npm ci for Node services and install the shared pinned ML requirements. Record the model SHA-256 and verify Linux model startup. [Render Node version selection](https://render.com/docs/node-version)
 - [ ] Build the frontend with `REACT_APP_API_URL` set to the target HTTPS API base without `/api`. Check the SPA rewrite to `/index.html` and direct-route reload.
 - [ ] Set API `MONGO_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`, `ML_SERVICE_URL` and platform `PORT`. Use a random production signing secret of at least 32 bytes. Preserve the signing secret across a routine deploy if session continuity is required. Configure `TRUSTED_PROXY_CIDRS` only after confirming ingress trust and header rewriting. Verify actual CORS and observed client-IP quota behavior.
 - [ ] Leave Gemini disabled until its provider, credentials and data handling are approved. Configure the key only on the backend. Validate the disabled flow first and use approved synthetic text for live verification.
@@ -21,7 +21,7 @@ Use the [Phase 08B release gates](PHASE_08B_RELEASE_GATES.md) for the isolated s
 
 ## 3. Stage, approve and release
 
-1. Start the ML service with the blueprint's Gunicorn command and verified dependency set. Confirm the model loads and returns a known synthetic prediction. A listening process may still lack a loaded model.
+1. Start the ML service with the blueprint's Gunicorn command and verified dependency set. Require ML readiness 200 and a known synthetic prediction through the API.
 2. Start the API with isolated staging MongoDB and verify liveness, readiness, index presence, auth quotas, CORS and advisory fallback. Test the SPA against that API, including direct links, employee creation and ownership, manager dashboard and paging, assignment/status changes and mobile layouts. [Render health checks](https://render.com/docs/health-checks)
 3. Record staging results and the rollout/rollback identifiers. Obtain developer and release-owner approval for production, database-owner approval for index work, and security-owner acceptance or remediation of CRA tooling risks. Obtain provider/data approval before enabling Gemini.
 4. Release ML first if its deploy changes, then API, then SPA. Keep the old frontend until the new API passes checks for both the previous client contract and the paged register. If an upstream change breaks the old API, coordinate a maintenance window or stage a backward-compatible endpoint.

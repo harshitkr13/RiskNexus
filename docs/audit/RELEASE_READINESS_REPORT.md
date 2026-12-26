@@ -1,5 +1,7 @@
 # RiskNexus release readiness
 
+**Phase 08C verdict. Local release candidate GO. Hosted staging NO-GO pending authorization and hosted verification. Production NO-GO.** The shared ML pins and model-aware readiness were verified locally on Python 3.12.16 under Linux Gunicorn. The CRA CSS-minimizer fix reduces compile-time exposure. A controlled CRA migration is recommended before production. See the [Phase 08C release decision](PHASE_08C_RELEASE_READINESS.md) and [staging runbook](phase08c/STAGING_RUNBOOK.md).
+
 **Phase 08B verdict. Local pinned rehearsal GO. Hosted staging NO-GO pending approval and hosted checks. Production NO-GO.** The default unpinned Linux ML build fails to load the saved model. A separate staging template and tested package pins address the local failure. The hosted environment and rollback artifacts remain unverified. See the [Phase 08B release gates](PHASE_08B_RELEASE_GATES.md), [CRA assessment](CRA_RELEASE_RISK.md) and [deployment checklist](DEPLOYMENT_CHECKLIST.md).
 
 ## Phase 08A record
