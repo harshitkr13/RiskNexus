@@ -16,3 +16,10 @@ Exit criteria include no regression in employee report/edit, manager assignment/
 4. Exercise the real local Flask model and simulated provider error cases. Verify the client and server dependency state, runtime requirement and production build.
 
 Phase 04 can use the Phase 03 journeys as functional fixtures for design verification. Staging checks remain required before any release.
+
+## Phase 04 design and validation
+
+1. Capture isolated Phase 03 screens and identify navigation, mobile table and workflow barriers. Preserve the existing data, controls and score meaning.
+2. Use a compact, neutral workspace with a forest-green action accent. The scoring matrix anchors the public page, followed by the report, prioritize and assign workflow. The workspace starts with navigation and the current task.
+3. Use visible route selection, focus on client-side navigation and short control transitions. Honor the operating system reduced-motion setting. Use the same controls on touch and desktop.
+4. Compare before and after across the browser route matrix. Verify keyboard access, operational workflows, backend and Python suites, lint and a clean production build. Stage Phase 05 only after visual acceptance.

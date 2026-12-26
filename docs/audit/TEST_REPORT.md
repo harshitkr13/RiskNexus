@@ -46,3 +46,22 @@ Run `npm test` in server/. Supply a local mongod executable on PATH or set MONGO
 Before Phase 03, the same owner edit with an unchanged zero showed a required-fields error and an unknown route rendered an empty body. Both now work in the production build.
 
 The local exercises used synthetic accounts, an ephemeral signing secret and a disposable database. Render deployment, live Gemini, multi-browser coverage and concurrent-load performance remain unverified.
+
+## Phase 04 local verification
+
+| Check | Result | Scope |
+|---|---|---|
+| Backend regression | 9/9 integration subtests passed | Node 22.22.2 and isolated MongoDB. Included roles, quotas, input validation, scoring, replay protection, version conflicts, lifecycle counts and provider boundaries. |
+| Python | 4/4 passed | Existing model, invalid features and forced inference failure. |
+| Client lint and production build | Passed | ESLint with zero warnings and CI production build. 73.04 kB JS and 4.28 kB CSS gzip. |
+| Local HTTP | 12/12 matched | Authentication and authorization failures, creation, assignment, status, actual Flask prediction and expected disabled Gemini 503. |
+| Chromium layout | 70 visits passed | Fourteen routes or role-specific views at each of 360, 390, 768, 1024 and 1440 px. Zero uncaught page errors, document overflow, table overflow or measured out-of-viewport controls. |
+| Browser journeys | Passed | Registration feedback, sign-in, submission confirmation, zero-impact edit, stale draft recovery, assignee permissions, search and score sort, overlapping manager writes, resolution, local ML, disabled Gemini retry and unknown-route recovery. Focused paths recorded no unexpected console or network errors. |
+| Keyboard | Passed | Initial sign-in focus, tab to the visible skip link, Enter to the workspace main region, and keyboard activation of a risk link with route focus and active navigation. |
+| Palette spot checks | Passed for reviewed pairs | Text pairs ranged from 6.01:1 to 13.52:1 on their primary surfaces. The standard focus ring measured 4.69:1 on the workspace background. Input borders measured 3.62:1 on white. |
+
+[Before-and-after screenshots](phase04/VISUAL_EVIDENCE.md)
+
+Outstanding checks include a screen-reader and cross-browser audit, live Gemini, and Render staging. Client dependency advisories from Phase 03 remain open. The data model still has no persisted risk event history or mitigation plan.
+
+The loopback preview was left running at http://localhost:3000. Chromium verified sign-in and workspace access for both synthetic demo roles, including a populated priority queue and risk register.

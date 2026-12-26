@@ -10,8 +10,8 @@ See [Phase 01 findings](AUDIT_REPORT.md) for root causes and [current test evide
 | RN-10 | P1 | Server production dependency gate passed; tooling follow-up open | Server production audit went from six entries to zero. Two moderate server development entries remain. Client audit went from 58 to 40, including 19 high and zero critical. Remaining client dependencies need individual build-time versus shipped-bundle triage. |
 | RN-04 | P2 | Implemented | Create and edit share risk input validation. Invalid category, blank title, fractional score inputs, null and negative counts return 400. Regression checks persisted score after rejection. |
 | RN-07 | P2 | Backend boundary implemented | Provider call has a 30-second deadline, typed and bounded output, and stable failure responses. Synthetic provider and local ML tests passed. Deployment owner still needs to review what organizational risk text is approved for external processing. |
-| RN-06, RN-08, RN-11 | P2 | Open | Measured list scaling, pinned Python model environment and mobile table usability. |
-| RN-09 | P3 | Open | Visible product branding. |
+| RN-06, RN-08 | P2 | Open | Measured list scaling, pinned Python model environment. |
+| RN-09 | P3 | Implemented in Phase 04 | Visible RiskNexus branding across public and workspace pages. |
 
 No P0 finding was confirmed in Phase 01.
 
@@ -26,3 +26,14 @@ No P0 finding was confirmed in Phase 01.
 | RN-07 | P2 | Implemented locally | The provider boundary rejects malformed predictions. Flask rejects invalid features. The details page labels advisory output and lets managers retry. Live credentials and approval for external risk text remain staging items. |
 | RN-10 | P1 | Partial | Compatible Express and qs lockfile updates brought client advisories from 40 to 38. Remaining CRA advisories require separate build and development dependency triage. |
 | RN-02 | P1 | Local configuration reviewed | The runtime floor and blueprint wiring were checked. Staging ingress, readiness and providers still need verification. |
+
+## Phase 04 visual and usability findings
+
+| ID | Priority | Baseline evidence | Implemented change |
+|---|---|---|---|
+| RN-11 | P2 | At 390 px, the register showed only leading columns. Assignment and status updates required horizontal scrolling. | Labeled two-column rows on narrow screens keep both controls in the viewport. Wide screens retain comparison tables. |
+| RN-15 | P2 | The overview and register duplicated navigation. Forms and details lacked persistent role navigation. | One role-aware workspace header with current-route indication, a skip link and route focus. |
+| RN-16 | P2 | Recent dashboard rows and manager register titles were clickable elements without a keyboard activation role. | Native links open risk details. Controls use labels, focus indicators and status feedback. |
+| RN-17 | P2 | The dashboard separated “Under Review” from other totals and placed severity charts above the actionable queue. | An explicit unresolved count sits alongside overall and status totals, with the priority queue first. Existing charts are still available. |
+| RN-18 | P2 | Risk forms presented description and scoring inputs in a single sequence. Sign-up sent users to sign-in without showing the server confirmation. | Grouped fieldsets explain the required scoring inputs and valid zero values. Registration confirmation and save feedback use status announcements. |
+| RN-19 | P3 | The landing page used legacy branding and generic feature cards. Details used multiple accent styles for core and advisory results. | A scoring matrix explains the actual rule. A single set of controls and semantic status colors organizes the workspace. |

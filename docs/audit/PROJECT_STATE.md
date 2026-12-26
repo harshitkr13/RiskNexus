@@ -26,3 +26,13 @@ Managers can sort the filtered register by score. The dashboard's priority queue
 Flask validates the model's eight input features. Express checks the prediction fields before returning them. Both model estimates and Gemini suggestions are advisory and transient.
 
 The backend manifest and the locked Mongoose, MongoDB driver and BSON versions require Node 20.19.0 or newer. The existing Render blueprint declares SPA fallback, backend readiness and cross-service URLs. Staging still needs runtime, ingress, database index, model startup and live provider checks.
+
+## Phase 04 interface
+
+RiskNexus uses a shared role-aware workspace navigation with a skip link and focus on the main region after client-side navigation. Role links are for orientation. API authorization and data rules are unchanged.
+
+The interface uses a forest-green accent, neutral surfaces, a system typeface, visible focus, and text labels for every severity and status. The landing page uses the actual likelihood × impact matrix as its visual anchor. Within the workspace, the dashboard leads with unresolved work, the register adapts comparison rows to labeled records on narrow screens, and risk forms use three field groups.
+
+The existing browser fixtures cover report creation, zero-value edits, overlapping manager updates, the transition to resolved, the assignee view, local ML and Gemini failure. Risk event history and mitigation plans remain unsupported by the schema.
+
+See [Phase 04 visual evidence](phase04/VISUAL_EVIDENCE.md) for the before-and-after pairs and [the test report](TEST_REPORT.md) for the verification scope.

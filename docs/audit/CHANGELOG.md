@@ -21,3 +21,10 @@
 - Added score sorting and per-row feedback to the manager register. The dashboard priority queue now excludes resolved risks.
 - Validated the ML inputs and output, exposed retry actions and clarified the advisory nature of both integrations.
 - Updated compatible client development-server dependencies through the existing lockfile.
+
+## Phase 04
+
+- Unified RiskNexus branding and role navigation across public and workspace pages.
+- Rebuilt narrow risk tables as labeled rows and made risk details reachable with links and keyboard focus.
+- Grouped assessment forms, improved registration and save feedback, and clarified advisory boundaries in risk details.
+- Prioritized unresolved work and separated it from organization-wide totals on the manager dashboard.
