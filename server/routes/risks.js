@@ -95,72 +95,92 @@ router.post('/', validateRisk, async (req, res) => {
   }
 });
 
-// ─── GET /api/risks/summary ───────────────────────────────────────────────────
-// MANAGER ONLY — returns aggregate counts by status and level.
-// This route MUST be registered before /:id so Express does not try to
-// interpret the string "summary" as a MongoDB ObjectId.
-//
-// Build the status and severity totals from the same aggregation.
+function summarizeBuckets(buckets) {
+  const status = { open: 0, underReview: 0, inProgress: 0, resolved: 0 };
+  const level = { critical: 0, high: 0, medium: 0, low: 0 };
+  const statusKeys = new Map([
+    ['Open', 'open'], ['Under Review', 'underReview'],
+    ['In Progress', 'inProgress'], ['Resolved', 'resolved'],
+  ]);
+  let total = 0;
+  for (const { _id, count } of buckets) {
+    total += count;
+    const statusKey = statusKeys.get(_id.status);
+    const levelKey = typeof _id.level === 'string' ? _id.level.toLowerCase() : '';
+    if (statusKey) status[statusKey] += count;
+    if (Object.hasOwn(level, levelKey)) level[levelKey] += count;
+  }
+  return { total, status, level };
+}
+
 router.get('/summary', requireManager, async (req, res) => {
   try {
     const buckets = await Risk.aggregate([
       { $group: { _id: { status: '$status', level: '$level' }, count: { $sum: 1 } } },
     ]);
-    const statuses = new Map();
-    const levels = new Map();
-    let total = 0;
-    for (const { _id, count } of buckets) {
-      total += count;
-      statuses.set(_id.status, (statuses.get(_id.status) || 0) + count);
-      levels.set(_id.level, (levels.get(_id.level) || 0) + count);
-    }
-    const statusCount = name => statuses.get(name) || 0;
-    const levelCount = name => levels.get(name) || 0;
-
-    res.json({
-      total,
-      status: { open: statusCount('Open'), underReview: statusCount('Under Review'),
-        inProgress: statusCount('In Progress'), resolved: statusCount('Resolved') },
-      level: { critical: levelCount('Critical'), high: levelCount('High'),
-        medium: levelCount('Medium'), low: levelCount('Low') },
-    });
+    res.json(summarizeBuckets(buckets));
   } catch (error) {
     console.error('Summary error:', error.message);
     res.status(500).json({ message: 'Server error while loading summary.' });
   }
 });
 
-// ─── GET /api/risks ───────────────────────────────────────────────────────────
-// Phase 5: Role-based filtering
-//
-//   Manager → sees ALL risks (with createdBy and assignedTo populated)
-//   Employee → sees risks they created OR risks assigned to them
-//
-// Both cases populate createdBy and assignedTo with name + email (no password).
-router.get('/', async (req, res) => {
-
+router.get('/dashboard', requireManager, async (req, res) => {
   try {
-    let risks;
-
-    if (req.user.role === 'manager') {
-      // Managers see every risk in the system
-      risks = await Risk.find()
-        .populate('createdBy', 'name email')
-        .populate('assignedTo', 'name email')
-        .sort({ createdAt: -1 });
-    } else {
-      // Employees see risks they created OR risks assigned to them
-      risks = await Risk.find({
-        $or: [
-          { createdBy: req.user.id },
-          { assignedTo: req.user.id },
+    const rowFields = { title: 1, category: 1, score: 1, level: 1, status: 1, createdAt: 1 };
+    const displayStatus = { $set: { status: { $ifNull: ['$status', 'Open'] } } };
+    const newestFirst = { createdAt: -1, _id: -1 };
+    const [data] = await Risk.aggregate([
+      { $project: rowFields },
+      { $facet: {
+        buckets: [
+          { $group: { _id: { status: '$status', level: '$level', category: '$category' }, count: { $sum: 1 } } },
         ],
-      })
-        .populate('createdBy', 'name email')
-        .populate('assignedTo', 'name email')
-        .sort({ createdAt: -1 });
+        recentRisks: [{ $sort: newestFirst }, { $limit: 5 }, displayStatus],
+        highPriorityRisks: [
+          { $match: { status: { $ne: 'Resolved' }, level: { $in: ['High', 'Critical'] } } },
+          { $sort: { score: -1, ...newestFirst } },
+          { $limit: 5 },
+          displayStatus,
+        ],
+      } },
+    ]);
+    const counts = new Map();
+    for (const { _id, count } of data.buckets) {
+      counts.set(_id.category, (counts.get(_id.category) || 0) + count);
+    }
+    const categoryDistribution = Risk.schema.path('category').enumValues.map(category => ({
+      category, count: counts.get(category) || 0,
+    }));
+    res.json({
+      summary: summarizeBuckets(data.buckets),
+      categoryDistribution,
+      recentRisks: data.recentRisks,
+      highPriorityRisks: data.highPriorityRisks,
+    });
+  } catch (error) {
+    console.error('Dashboard error:', error.message);
+    res.status(500).json({ message: 'Server error while loading dashboard.' });
+  }
+});
+
+router.get('/', async (req, res) => {
+  try {
+    const filter = req.user.role === 'manager'
+      ? {}
+      : { $or: [{ createdBy: req.user.id }, { assignedTo: req.user.id }] };
+    const query = Risk.find(filter).sort({ createdAt: -1 });
+    if (req.query.view === 'register') {
+      const rows = await query
+        .select('title category score level status createdAt createdBy assignedTo')
+        .populate('createdBy', 'name')
+        .populate('assignedTo', 'name')
+        .lean();
+      const risks = rows.map(row => ({ status: 'Open', assignedTo: null, ...row }));
+      return res.json({ viewerId: req.user.id, risks });
     }
 
+    const risks = await query.populate('createdBy', 'name email').populate('assignedTo', 'name email');
     res.json(risks);
   } catch (error) {
     console.error('Get risks error:', error.message);
@@ -320,7 +340,7 @@ router.put('/:id/status', requireManager, async (req, res) => {
     return res.status(400).json({ message: 'Invalid risk ID.' });
   }
 
-  const ALLOWED_STATUSES = ['Open', 'Under Review', 'In Progress', 'Resolved'];
+  const ALLOWED_STATUSES = Risk.schema.path('status').enumValues;
   const { status } = req.body;
 
   if (!status || !ALLOWED_STATUSES.includes(status)) {
@@ -382,6 +402,15 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
+// Abort outbound transport when the requester leaves the risk page.
+function advisoryConnection(res) {
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (res.destroyed) cancel();
+  else res.once('close', cancel);
+  return { signal: controller.signal, release: () => res.removeListener('close', cancel) };
+}
+
 // ─── GET /api/risks/:id/ml-prediction ───────────────────────────────────────
 // MANAGER ONLY — Fetches ML Risk Assessment from Python Service
 router.get('/:id/ml-prediction', requireManager, async (req, res) => {
@@ -390,7 +419,9 @@ router.get('/:id/ml-prediction', requireManager, async (req, res) => {
   }
 
   try {
-    const risk = await Risk.findById(req.params.id);
+    const risk = await Risk.findById(req.params.id).select(
+      'category likelihood impact affectedUsers financialImpact regulatoryImpact detectionDifficulty previousIncidents',
+    ).lean();
 
     if (!risk) {
       return res.status(404).json({ message: 'Risk not found.' });
@@ -416,8 +447,7 @@ router.get('/:id/ml-prediction', requireManager, async (req, res) => {
 
     const mlUrl = process.env.ML_SERVICE_URL || 'http://localhost:5001';
     
-    // We use dynamic import for node-fetch if not available, but since this is a simple fetch, 
-    // we can use global fetch if Node 18+. Let's assume Node 18+ or we'll use a try/catch
+    const connection = advisoryConnection(res);
     try {
       const response = await fetch(`${mlUrl}/predict`, {
         method: 'POST',
@@ -425,14 +455,17 @@ router.get('/:id/ml-prediction', requireManager, async (req, res) => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(60000)
+        signal: AbortSignal.any([connection.signal, AbortSignal.timeout(60000)])
       });
 
       if (!response.ok) {
+        await response.body?.cancel();
+        if (connection.signal.aborted) return;
         return res.status(503).json({ message: 'ML prediction service is currently unavailable.' });
       }
 
       const data = await response.json();
+      if (connection.signal.aborted) return;
       const expectedPriority = data?.prediction === 1 ? 'High Priority' : 'Normal Priority';
       if (![0, 1].includes(data?.prediction) || data.priority !== expectedPriority ||
           !Number.isInteger(data.escalationProbability) ||
@@ -442,8 +475,11 @@ router.get('/:id/ml-prediction', requireManager, async (req, res) => {
       const { prediction, priority, escalationProbability } = data;
       res.json({ prediction, priority, escalationProbability });
     } catch (fetchErr) {
+      if (connection.signal.aborted) return;
       console.error('Python ML service error:', fetchErr.message);
       return res.status(503).json({ message: 'ML prediction service is currently unavailable.' });
+    } finally {
+      connection.release();
     }
 
   } catch (error) {
@@ -505,11 +541,14 @@ Provide your response in EXACTLY this JSON format (no markdown, no code fences, 
 
 Provide exactly 3 to 5 mitigation suggestions. Each suggestion should be a clear, actionable step.`;
 
+    const connection = advisoryConnection(res);
     try {
+      if (connection.signal.aborted) return;
       const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
       const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' }, { timeout: 30000 });
 
-      const result = await model.generateContent(prompt);
+      const result = await model.generateContent(prompt, { signal: connection.signal });
+      if (connection.signal.aborted) return;
       const responseText = result.response.text();
 
       // Parse the AI response — Gemini may wrap it in markdown code fences
@@ -533,8 +572,11 @@ Provide exactly 3 to 5 mitigation suggestions. Each suggestion should be a clear
       res.json({ summary, potentialImpact, mitigation });
 
     } catch {
+      if (connection.signal.aborted) return;
       console.error('Gemini assessment failed');
       return res.status(503).json({ message: 'AI assessment is currently unavailable.' });
+    } finally {
+      connection.release();
     }
 
   } catch (error) {

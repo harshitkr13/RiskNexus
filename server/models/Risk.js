@@ -124,4 +124,8 @@ riskSchema.index({ createdBy: 1, submissionKey: 1 }, {
   partialFilterExpression: { submissionKey: { $exists: true } },
 });
 
+// Each branch of the employee visibility query can return its rows newest first.
+riskSchema.index({ createdBy: 1, createdAt: -1 });
+riskSchema.index({ assignedTo: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Risk', riskSchema);

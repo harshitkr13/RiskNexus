@@ -11,7 +11,7 @@ const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 
 test('isolated RiskNexus API', { timeout: 60000 }, async t => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'risknexus-test-'));
+  const dir = await fs.mkdtemp(path.join(process.env.RISKNEXUS_TEST_TEMP || os.tmpdir(), 'risknexus-test-'));
   const socket = net.createServer();
   socket.listen(0, '127.0.0.1');
   await once(socket, 'listening');
@@ -158,15 +158,57 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
     }
   });
 
+  await t.test('bounded dashboard and compact register preserve visibility and ordering', async () => {
+    assert.equal((await api('GET', '/risks/dashboard', employee.token)).status, 403);
+    const input = { ...seed, likelihood: 5, impact: 5 };
+    const older = new Date('2025-01-01T00:00:00Z');
+    await Risk.insertMany(Array.from({ length: 7 }, (_, i) => ({
+      ...input, title: 'Dashboard fixture ' + i, status: i === 6 ? 'Resolved' : 'Open',
+      createdBy: owner.user.id, assignedTo: i === 5 ? employee.user.id : null,
+      level: 'Critical', score: 25, createdAt: new Date(older.getTime() + i * 1000),
+    })));
+    const summary = (await api('GET', '/risks/summary', manager.token)).body;
+    const list = (await api('GET', '/risks', manager.token)).body;
+    const dashboard = await api('GET', '/risks/dashboard', manager.token);
+    assert.equal(dashboard.status, 200);
+    assert.deepEqual(dashboard.body.summary, summary);
+    const recent = [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b._id.localeCompare(a._id));
+    assert.deepEqual(dashboard.body.recentRisks.map(risk => risk._id), recent.slice(0, 5).map(risk => risk._id));
+    assert.deepEqual(dashboard.body.highPriorityRisks.map(risk => risk.title),
+      [5, 4, 3, 2, 1].map(i => 'Dashboard fixture ' + i));
+    for (const row of [...dashboard.body.highPriorityRisks, ...dashboard.body.recentRisks]) {
+      assert.deepEqual(Object.keys(row).sort(), ['_id', 'category', 'createdAt', 'level', 'score', 'status', 'title']);
+    }
+    for (const { category, count } of dashboard.body.categoryDistribution) {
+      assert.equal(count, list.filter(risk => risk.category === category).length);
+    }
+
+    for (const user of [employee, owner, manager]) {
+      const original = (await api('GET', '/risks', user.token)).body;
+      const compact = await api('GET', '/risks?view=register', user.token);
+      assert.equal(compact.status, 200);
+      assert.equal(compact.body.viewerId, user.user.id);
+      assert.deepEqual(compact.body.risks.map(risk => risk._id).sort(), original.map(risk => risk._id).sort());
+      assert.equal(compact.body.risks.some(risk => risk.description || risk.createdBy?.email), false);
+    }
+  });
+
   await t.test('ML feature mapping, output checks and offline behavior', async sub => {
     const created = await api('POST', '/risks', owner.token, seed);
     const endpoint = '/risks/' + created.body._id + '/ml-prediction';
     let requestBody;
+    let markUpstreamClosed;
+    let markUpstreamStarted;
     let reply = { prediction: 0, priority: 'Normal Priority', escalationProbability: 0, extra: 'ignored' };
     const stub = require('node:http').createServer(async (req, res) => {
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       requestBody = JSON.parse(Buffer.concat(chunks));
+      if (markUpstreamStarted) {
+        res.once('close', markUpstreamClosed);
+        markUpstreamStarted();
+        return;
+      }
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify(reply));
     });
@@ -191,6 +233,18 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
       assert.equal((await api('GET', endpoint, manager.token)).status, 503);
       reply = valid;
     }
+    const started = new Promise(resolve => { markUpstreamStarted = resolve; });
+    const closed = new Promise(resolve => { markUpstreamClosed = resolve; });
+    const client = new AbortController();
+    const request = fetch('http://127.0.0.1:' + server.address().port + '/api' + endpoint, {
+      headers: { Authorization: 'Bearer ' + manager.token },
+      signal: client.signal,
+    });
+    const cancelled = assert.rejects(request, { name: 'AbortError' });
+    await started;
+    client.abort();
+    await cancelled;
+    await closed;
     await new Promise(resolve => stub.close(resolve));
     assert.equal((await api('GET', endpoint, manager.token)).status, 503);
     assert.equal((await api('GET', '/risks/' + created.body._id, owner.token)).status, 200);
@@ -201,9 +255,11 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
     const valid = { summary:'Summary', potentialImpact:'Impact', mitigation:['One','Two','Three'] };
     let output = JSON.stringify({...valid, unexpected:'private'});
     let configuredTimeout;
+    let requestSignal;
     sub.mock.method(GoogleGenerativeAI.prototype,'getGenerativeModel',(_params, options) => {
       configuredTimeout = options.timeout;
-      return { async generateContent() {
+      return { async generateContent(_prompt, requestOptions) {
+        requestSignal = requestOptions.signal;
         if (output instanceof Error) throw output;
         return {response:{text:()=>output}};
       }};
@@ -215,6 +271,7 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
     assert.equal((await api('POST',endpoint,owner.token,{})).status,403);
     assert.deepEqual((await api('POST',endpoint,manager.token,{})).body,valid);
     assert.equal(configuredTimeout,30000);
+    assert.ok(requestSignal instanceof AbortSignal);
     for (output of ['broken',JSON.stringify({...valid,mitigation:[1,2,3]}),new Error('provider timeout')]) {
       assert.equal((await api('POST',endpoint,manager.token,{})).status,503);
     }
