@@ -10,6 +10,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import API_BASE_URL from '../config/api';
+import { readSession } from '../config/session';
+import { useRiskAdvisory } from '../config/useRiskAdvisory';
 import './RiskDetailsPage.css';
 
 function RiskDetailsPage() {
@@ -17,22 +19,13 @@ function RiskDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Phase 7C: ML Assessment states
-  const [mlPrediction, setMlPrediction] = useState(null);
-  const [mlLoading, setMlLoading] = useState(false);
-  const [mlError, setMlError] = useState('');
-
-  // Phase 8: AI Assessment states
-  const [aiAssessment, setAiAssessment] = useState(null);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState('');
-
   // useParams() reads the :id from the URL
   const { id } = useParams();
   const navigate = useNavigate();
   const { state } = useLocation();
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchRisk = async () => {
       const token = localStorage.getItem('token');
 
@@ -43,13 +36,14 @@ function RiskDetailsPage() {
 
       try {
         const response = await fetch(`${API_BASE_URL}/api/risks/${id}`, {
-          method: 'GET',
+          signal: controller.signal,
           headers: {
             'Authorization': `Bearer ${token}`,
           },
         });
 
         const data = await response.json();
+        if (controller.signal.aborted) return;
 
         if (!response.ok) {
           setError(data.message || 'Risk not found.');
@@ -59,13 +53,15 @@ function RiskDetailsPage() {
 
         setRisk(data);
         setLoading(false);
-      } catch (err) {
+      } catch {
+        if (controller.signal.aborted) return;
         setError('Could not connect to the server.');
         setLoading(false);
       }
     };
 
     fetchRisk();
+    return () => controller.abort();
   }, [id, navigate]);
 
   const formatDate = (dateString) => {
@@ -76,109 +72,25 @@ function RiskDetailsPage() {
     });
   };
 
-  // Determine if user is a manager based on JWT token
   const token = localStorage.getItem('token');
-  let isManager = false;
-  let userId;
-  if (token) {
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-      isManager = payload.role === 'manager';
-      userId = payload.id;
-    } catch (e) {
-      // ignore
-    }
-  }
-
-  const [mlRetrying, setMlRetrying] = useState(false);
-
-  const handleGenerateMLAssessment = async () => {
-    setMlLoading(true);
-    setMlError('');
-    setMlPrediction(null);
-    setMlRetrying(false);
-
-    const executePrediction = async (isRetry = false) => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/risks/${id}/ml-prediction`, {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          // Retry once on temporary 503 or 500 service unavailability
-          if (!isRetry && (response.status === 503 || response.status >= 500)) {
-            setMlRetrying(true);
-            setTimeout(() => {
-              executePrediction(true);
-            }, 3000);
-            return;
-          }
-
-          setMlError(
-            isRetry
-              ? 'ML prediction service is currently unavailable. Please try again shortly.'
-              : (data.message || 'ML prediction service is currently unavailable.')
-          );
-          setMlLoading(false);
-          setMlRetrying(false);
-          return;
-        }
-
-        setMlPrediction(data);
-        setMlLoading(false);
-        setMlRetrying(false);
-      } catch (err) {
-        if (!isRetry) {
-          setMlRetrying(true);
-          setTimeout(() => {
-            executePrediction(true);
-          }, 3000);
-          return;
-        }
-        setMlError('ML prediction service is currently unavailable. Please try again shortly.');
-        setMlLoading(false);
-        setMlRetrying(false);
-      }
-    };
-
-    executePrediction(false);
-  };
-
-  // Phase 8: AI Assessment handler
-  const handleGenerateAIAssessment = async () => {
-    setAiLoading(true);
-    setAiError('');
-    setAiAssessment(null);
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/risks/${id}/ai-assessment`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setAiError(data.message || 'AI assessment is currently unavailable.');
-        setAiLoading(false);
-        return;
-      }
-
-      setAiAssessment(data);
-      setAiLoading(false);
-    } catch (err) {
-      setAiError('AI assessment is currently unavailable.');
-      setAiLoading(false);
-    }
-  };
+  const session = readSession(token);
+  const isManager = session?.role === 'manager';
+  const userId = session?.id;
+  const { result: mlPrediction, loading: mlLoading, error: mlError, retrying: mlRetrying,
+    generate: handleGenerateMLAssessment } = useRiskAdvisory({
+    endpoint: `/api/risks/${id}/ml-prediction`,
+    method: 'GET',
+    token,
+    retry: true,
+    fallbackError: 'ML prediction service is currently unavailable. Please try again shortly.',
+  });
+  const { result: aiAssessment, loading: aiLoading, error: aiError,
+    generate: handleGenerateAIAssessment } = useRiskAdvisory({
+    endpoint: `/api/risks/${id}/ai-assessment`,
+    method: 'POST',
+    token,
+    fallbackError: 'AI assessment is currently unavailable.',
+  });
 
   if (loading) {
     return <div className="details-container"><p role="status">Loading risk details…</p></div>;

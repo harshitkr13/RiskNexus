@@ -21,45 +21,35 @@ function RisksPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const fetchData = async () => {
-      const token = localStorage.getItem('token');
+    const token = localStorage.getItem('token');
+    if (!token) {
+      navigate('/login');
+      return;
+    }
 
-      if (!token) {
-        navigate('/login');
-        return;
-      }
-
+    const controller = new AbortController();
+    async function fetchRisks() {
       try {
-        // Fetch both current user info and risks in parallel
-        const [userRes, risksRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/api/auth/me`, {
-            headers: { 'Authorization': `Bearer ${token}` },
-          }),
-          fetch(`${API_BASE_URL}/api/risks`, {
-            headers: { 'Authorization': `Bearer ${token}` },
-          }),
-        ]);
-
-        const userData = await userRes.json();
-        const risksData = await risksRes.json();
-
-        if (!userRes.ok || !risksRes.ok) {
-          setError((!userRes.ok ? userData.message : risksData.message) || 'Failed to fetch risks.');
-          setLoading(false);
+        const response = await fetch(`${API_BASE_URL}/api/risks?view=register`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (!response.ok) {
+          setError(data.message || 'Failed to fetch risks.');
           return;
         }
-
-        // Store the current user's ID so we can split risks into two groups
-        setCurrentUserId(userData._id);
-        setRisks(risksData);
-        setLoading(false);
-      } catch (err) {
-        setError('Could not connect to the server.');
-        setLoading(false);
+        setCurrentUserId(data.viewerId);
+        setRisks(data.risks);
+      } catch {
+        if (!controller.signal.aborted) setError('Could not connect to the server.');
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
-    };
-
-    fetchData();
+    }
+    fetchRisks();
+    return () => controller.abort();
   }, [navigate]);
 
   // Handle delete

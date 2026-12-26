@@ -11,33 +11,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import API_BASE_URL from '../config/api';
+import { CATEGORIES, LIKELIHOOD_OPTIONS, IMPACT_OPTIONS } from '../config/riskOptions';
+import { readSession } from '../config/session';
 import './RiskFormPage.css';
-
-const CATEGORIES = [
-  'Data Security',
-  'Financial',
-  'Operational',
-  'Compliance',
-  'Access Control',
-  'Process',
-  'Other',
-];
-
-const LIKELIHOOD_OPTIONS = [
-  { value: 1, label: '1 - Rare' },
-  { value: 2, label: '2 - Unlikely' },
-  { value: 3, label: '3 - Possible' },
-  { value: 4, label: '4 - Likely' },
-  { value: 5, label: '5 - Almost Certain' },
-];
-
-const IMPACT_OPTIONS = [
-  { value: 1, label: '1 - Negligible' },
-  { value: 2, label: '2 - Minor' },
-  { value: 3, label: '3 - Moderate' },
-  { value: 4, label: '4 - Major' },
-  { value: 5, label: '5 - Critical' },
-];
 
 function EditRiskPage() {
   const [title, setTitle] = useState('');
@@ -88,8 +64,8 @@ function EditRiskPage() {
           return;
         }
 
-        const session = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-        if (data.createdBy?._id !== session.id) {
+        const session = readSession(token);
+        if (data.createdBy?._id !== session?.id) {
           setError('Only the reporter can edit this risk.');
           setLoadingData(false);
           return;

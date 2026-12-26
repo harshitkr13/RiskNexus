@@ -14,7 +14,7 @@
 //   /manager/dashboard    → ManagerDashboardPage (protected — manager only)
 //   /manager/risks        → ManagerRisksPage     (protected — manager only)
 
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link, useParams } from 'react-router-dom';
 
 import Workspace from './Workspace';
@@ -26,8 +26,10 @@ import RisksPage from './pages/RisksPage';
 import NewRiskPage from './pages/NewRiskPage';
 import RiskDetailsPage from './pages/RiskDetailsPage';
 import EditRiskPage from './pages/EditRiskPage';
-import ManagerRisksPage from './pages/ManagerRisksPage';
-import ManagerDashboardPage from './pages/ManagerDashboardPage';
+import { readSession } from './config/session';
+
+const ManagerRisksPage = lazy(() => import('./pages/ManagerRisksPage'));
+const ManagerDashboardPage = lazy(() => import('./pages/ManagerDashboardPage'));
 
 // ─── PrivateRoute ─────────────────────────────────────────────────────────────
 // Redirects to /login if the user is not logged in (no token in localStorage).
@@ -55,18 +57,16 @@ function ManagerRoute({ children }) {
     return <Navigate to="/login" />;
   }
 
-  // Decode the JWT payload (middle part, base64) — no library needed
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    if (payload.role !== 'manager') {
-      return <Navigate to="/dashboard" />;
-    }
-  } catch (e) {
-    // Malformed token — send to login
-    return <Navigate to="/login" />;
-  }
+  const session = readSession(token);
+  if (!session) return <Navigate to="/login" />;
+  if (session.role !== 'manager') return <Navigate to="/dashboard" />;
 
-  return children;
+
+  return (
+    <Suspense fallback={<p role="status" className="dashboard-loading">Loading workspace…</p>}>
+      {children}
+    </Suspense>
+  );
 }
 
 function RiskRoute({ Page }) {

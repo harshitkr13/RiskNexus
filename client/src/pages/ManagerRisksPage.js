@@ -7,19 +7,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import API_BASE_URL from '../config/api';
+import { CATEGORIES as CATEGORY_OPTIONS } from '../config/riskOptions';
 import './ManagerRisksPage.css';
 
 // Valid status, category, and level options for filters
 const STATUS_OPTIONS = ['Open', 'Under Review', 'In Progress', 'Resolved'];
-const CATEGORY_OPTIONS = [
-  'Data Security',
-  'Financial',
-  'Operational',
-  'Compliance',
-  'Access Control',
-  'Process',
-  'Other',
-];
 const LEVEL_OPTIONS = ['Low', 'Medium', 'High', 'Critical'];
 
 function ManagerRisksPage() {
@@ -48,6 +40,7 @@ function ManagerRisksPage() {
 
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchData = async () => {
       const token = localStorage.getItem('token');
 
@@ -59,16 +52,19 @@ function ManagerRisksPage() {
       try {
         // Fetch all risks and the employee list in parallel
         const [risksRes, empRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/api/risks`, {
+          fetch(`${API_BASE_URL}/api/risks?view=register`, {
             headers: { 'Authorization': `Bearer ${token}` },
+            signal: controller.signal,
           }),
           fetch(`${API_BASE_URL}/api/users/employees`, {
             headers: { 'Authorization': `Bearer ${token}` },
+            signal: controller.signal,
           }),
         ]);
 
-        const risksData = await risksRes.json();
+        const register = await risksRes.json();
         const empData = await empRes.json();
+        if (controller.signal.aborted) return;
 
         if (empRes.status === 403) {
           navigate('/dashboard');
@@ -80,11 +76,12 @@ function ManagerRisksPage() {
             navigate('/dashboard');
             return;
           }
-          setError(risksData.message || 'Failed to load data.');
+          setError(register.message || 'Failed to load data.');
           setLoading(false);
           return;
         }
 
+        const risksData = register.risks;
         setRisks(risksData);
         if (empRes.ok && Array.isArray(empData)) {
           setEmployees(empData);
@@ -103,13 +100,15 @@ function ManagerRisksPage() {
         setStatusSelections(initialStatus);
 
         setLoading(false);
-      } catch (err) {
+      } catch {
+        if (controller.signal.aborted) return;
         setError('Could not connect to the server.');
         setLoading(false);
       }
     };
 
     fetchData();
+    return () => controller.abort();
   }, [navigate]);
 
   const updateRisk = async (riskId, action) => {

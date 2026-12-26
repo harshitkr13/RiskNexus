@@ -1,77 +1,43 @@
-// src/pages/ManagerDashboardPage.js
-// Protected page — only accessible to users with role "manager".
-// Phase 6: Displays an overview of all organizational risks.
-//
-// Data flow:
-//   1. Call GET /api/risks/summary → backend counts by status and level
-//   2. Call GET /api/risks         → get the 5 most recent risks for the table
-//   3. Display stat cards and severity bars using plain CSS
-
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import API_BASE_URL from '../config/api';
 import './ManagerDashboardPage.css';
 
 function ManagerDashboardPage() {
-  const [summary, setSummary] = useState(null);
-  const [allRisks, setAllRisks] = useState([]);
-  const [recentRisks, setRecentRisks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [dashboard, setDashboard] = useState(null);
   const [error, setError] = useState('');
-
   const navigate = useNavigate();
 
-
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      const token = localStorage.getItem('token');
+    const token = localStorage.getItem('token');
+    if (!token) {
+      navigate('/login');
+      return;
+    }
 
-      if (!token) {
-        navigate('/login');
-        return;
-      }
-
+    const controller = new AbortController();
+    async function fetchDashboard() {
       try {
-        // Fetch summary counts and all risks in parallel
-        const [summaryRes, risksRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/api/risks/summary`, {
-            headers: { 'Authorization': `Bearer ${token}` },
-          }),
-          fetch(`${API_BASE_URL}/api/risks`, {
-            headers: { 'Authorization': `Bearer ${token}` },
-          }),
-        ]);
-
-        // If the user is not a manager, redirect away
-        if (summaryRes.status === 403) {
+        const response = await fetch(`${API_BASE_URL}/api/risks/dashboard`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        if (response.status === 403) {
           navigate('/dashboard');
           return;
         }
-
-        if (!summaryRes.ok || !risksRes.ok) {
-          setError('Unable to load dashboard data.');
-          setLoading(false);
-          return;
-        }
-
-        const summaryData = await summaryRes.json();
-        const risksData = await risksRes.json();
-
-        setSummary(summaryData);
-        setAllRisks(risksData);
-        // Show only the 5 most recent risks (API already sorts by newest first)
-        setRecentRisks(risksData.slice(0, 5));
-        setLoading(false);
-      } catch (err) {
-        setError('Unable to load dashboard data.');
-        setLoading(false);
+        if (!response.ok) throw Error('Dashboard request failed');
+        const result = await response.json();
+        if (!controller.signal.aborted) setDashboard(result);
+      } catch {
+        if (!controller.signal.aborted) setError('Unable to load dashboard data.');
       }
-    };
-
-    fetchDashboardData();
+    }
+    fetchDashboard();
+    return () => controller.abort();
   }, [navigate]);
 
-  if (loading) {
+  if (!dashboard && !error) {
     return (
       <div className="mgr-dash-page">
         <p role="status" className="mgr-dash-loading">Loading dashboard...</p>
@@ -87,42 +53,11 @@ function ManagerDashboardPage() {
     );
   }
 
-  // ── Helpers ────────────────────────────────────────────────────────────────
-
-  // Calculate bar width percentage relative to total (capped at 100%)
-  const barWidth = (count) => {
-    if (!summary.total || summary.total === 0) return 0;
-    return Math.round((count / summary.total) * 100);
-  };
-
-  const formatDate = (dateString) =>
-    new Date(dateString).toLocaleDateString('en-IN', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-
-  // Show up to five unresolved risks that need the most attention.
-  const highPriorityRisks = [...allRisks]
-    .filter(r => r.status !== 'Resolved' && (r.level === 'Critical' || r.level === 'High'))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 5);
-
-  // Feature 2: Risk Distribution by Category
-  const CATEGORIES = [
-    'Data Security',
-    'Financial',
-    'Operational',
-    'Compliance',
-    'Access Control',
-    'Process',
-    'Other',
-  ];
-
-  const categoryDistribution = CATEGORIES.map((cat) => ({
-    category: cat,
-    count: allRisks.filter((r) => r.category === cat).length,
-  }));
+  const { summary, categoryDistribution, recentRisks, highPriorityRisks } = dashboard;
+  const barWidth = count => summary.total ? Math.round(count / summary.total * 100) : 0;
+  const formatDate = dateString => new Date(dateString).toLocaleDateString('en-IN', {
+    year: 'numeric', month: 'short', day: 'numeric',
+  });
 
   return (
     <div className="mgr-dash-page">
