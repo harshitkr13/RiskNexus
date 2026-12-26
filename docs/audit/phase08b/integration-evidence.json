@@ -1,0 +1,121 @@
+{
+  "checks": [
+    {
+      "label": "anonymous API",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "label": "employee manager summary",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "label": "owner reads risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "manager reads risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "employee edits own risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "manager assigns employee",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "assignee reads risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "manager sets status",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "ML",
+      "status": 200,
+      "expected": 200,
+      "prediction": 0
+    },
+    {
+      "label": "AI disabled",
+      "status": 503,
+      "expected": 503
+    },
+    {
+      "label": "invalid category update",
+      "status": 400,
+      "expected": 400
+    },
+    {
+      "label": "browser registration, login and risk creation",
+      "result": "pass",
+      "firstLoginTab": "email"
+    },
+    {
+      "label": "overlapping updates to different manager rows",
+      "result": "pass"
+    },
+    {
+      "label": "owner zero edit, queue assignment and resolution, assignee permissions, ML and AI feedback, fallback",
+      "result": "pass"
+    },
+    {
+      "label": "keyboard skip, focus, current navigation and risk detail link",
+      "result": "pass"
+    },
+    {
+      "label": "stale edit retains draft and offers latest saved record",
+      "result": "pass"
+    },
+    {
+      "label": "duplicate Gemini clicks coalesce and leaving cancels ML retry",
+      "result": "pass"
+    },
+    {
+      "label": "owner deletes risk",
+      "status": 200,
+      "expected": 200
+    }
+  ],
+  "chromium": {
+    "routeVisits": 14,
+    "widths": [
+      390
+    ],
+    "pageErrors": 0,
+    "documentOverflow": 0
+  },
+  "pagination": {
+    "widths": [
+      390,
+      768,
+      1440
+    ],
+    "keyboardWidth": 390,
+    "pageSize": 25,
+    "filteredPageRecovery": true
+  },
+  "accountRecovery": {
+    "browser": "Chromium",
+    "simulatedAccountLookupStatus": 503,
+    "alertVisible": true,
+    "sessionRetained": true,
+    "liveStatusAfterRefresh": 200,
+    "dashboardRecovered": true
+  },
+  "firefox": {
+    "signIn": true,
+    "managerDashboard": true,
+    "managerRegister": true
+  }
+}

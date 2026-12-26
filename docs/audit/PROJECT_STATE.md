@@ -58,3 +58,7 @@ The manager register now uses the manager-only GET /api/risks/register endpoint.
 ## Phase 07 handover
 
 The final delivery package includes the README, architecture walkthrough, technical interview guide, current synthetic-data screenshots and a scored readiness assessment. The production build and all local suites passed on the Phase 06B application source. See the [readiness report](FINAL_READINESS_REPORT.md) for release gates and the verified preview.
+
+## Phase 08B release gates
+
+The isolated local rehearsal used a pinned Linux ML environment and synthetic MongoDB data. The default unpinned Python install failed model loading on Linux. The separate staging blueprint is a local draft. Hosted staging and production remain NO-GO. See the [release gates and outstanding approvals](PHASE_08B_RELEASE_GATES.md).

@@ -1,4 +1,8 @@
-# RiskNexus release readiness · Phase 08A
+# RiskNexus release readiness
+
+**Phase 08B verdict. Local pinned rehearsal GO. Hosted staging NO-GO pending approval and hosted checks. Production NO-GO.** The default unpinned Linux ML build fails to load the saved model. A separate staging template and tested package pins address the local failure. The hosted environment and rollback artifacts remain unverified. See the [Phase 08B release gates](PHASE_08B_RELEASE_GATES.md), [CRA assessment](CRA_RELEASE_RISK.md) and [deployment checklist](DEPLOYMENT_CHECKLIST.md).
+
+## Phase 08A record
 
 **Local candidate GO. Production NO-GO.** Application SHA `6defc41` passed the applicable local checks. Production still needs identified rollback artifacts, staging evidence, an approved MongoDB index plan and a decision on the CRA tooling findings.
 

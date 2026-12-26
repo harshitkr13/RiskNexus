@@ -2,6 +2,8 @@
 
 Remote steps are pending explicit developer approval.
 
+Use the [Phase 08B release gates](PHASE_08B_RELEASE_GATES.md) for the isolated staging configuration, tested model dependency set, MongoDB preflight and recovery rehearsal, provider procedure and per-action approvals. The production blueprint's unpinned Python install failed the Linux model load locally. Do not promote that configuration.
+
 ## 1. Establish the release and rollback targets
 
 - [ ] Release owner records the currently deployed Git SHA, deploy ID, artifact availability, domains, runtime and health path for each Render service. Verify the actual stable branch, remote tip and auto-deploy or preview behavior. Save approved configuration metadata separately without recording secret values in this report.

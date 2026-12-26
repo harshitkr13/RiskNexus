@@ -1,5 +1,7 @@
 # Phase 06 security review
 
+See the [Phase 08B CRA assessment](CRA_RELEASE_RISK.md) for the current dependency evidence, controls and release decision.
+
 | Control | Status | Local evidence and remaining risk |
 |---|---|---|
 | Authentication and authorization | VERIFIED | The server signs seven-day JWTs, verifies HS256 and expiration, then reloads the account role. Tests exercise expired sessions, demotion and deleted accounts. Public registration forces employee membership. Manager summary, dashboard, employee directory and advisory routes require server-side authorization. |

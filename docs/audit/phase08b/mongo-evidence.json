@@ -1,0 +1,152 @@
+{
+  "mongo": "7.0.24",
+  "databaseTools": "mongodump version: 100.13.0",
+  "indexes": {
+    "users": [
+      {
+        "v": 2,
+        "key": {
+          "_id": 1
+        },
+        "name": "_id_"
+      },
+      {
+        "v": 2,
+        "key": {
+          "email": 1
+        },
+        "name": "email_1",
+        "unique": true
+      }
+    ],
+    "risks": [
+      {
+        "v": 2,
+        "key": {
+          "_id": 1
+        },
+        "name": "_id_"
+      },
+      {
+        "v": 2,
+        "key": {
+          "createdBy": 1,
+          "submissionKey": 1
+        },
+        "name": "createdBy_1_submissionKey_1",
+        "unique": true,
+        "partialFilterExpression": {
+          "submissionKey": {
+            "$exists": true
+          }
+        }
+      },
+      {
+        "v": 2,
+        "key": {
+          "createdBy": 1,
+          "createdAt": -1
+        },
+        "name": "createdBy_1_createdAt_-1"
+      },
+      {
+        "v": 2,
+        "key": {
+          "assignedTo": 1,
+          "createdAt": -1
+        },
+        "name": "assignedTo_1_createdAt_-1"
+      }
+    ],
+    "authwindows": [
+      {
+        "v": 2,
+        "key": {
+          "_id": 1
+        },
+        "name": "_id_"
+      },
+      {
+        "v": 2,
+        "key": {
+          "expiresAt": 1
+        },
+        "name": "expiresAt_1",
+        "expireAfterSeconds": 0
+      }
+    ]
+  },
+  "duplicateBuildsRejected": true,
+  "duplicateWritesRejected": true,
+  "nullKeysIndexed": true,
+  "ttlExpiredDocumentRemoved": true,
+  "plans": {
+    "employeeBeforeKeyedFixture": {
+      "stages": [
+        "SUBPLAN",
+        "SORT",
+        "COLLSCAN"
+      ],
+      "indexNames": [],
+      "returned": 200,
+      "documents": 2000,
+      "keys": 0
+    },
+    "employeeIndexed": {
+      "stages": [
+        "SUBPLAN",
+        "FETCH",
+        "SORT_MERGE",
+        "IXSCAN"
+      ],
+      "indexNames": [
+        "createdBy_1_createdAt_-1",
+        "assignedTo_1_createdAt_-1"
+      ],
+      "returned": 201,
+      "documents": 201,
+      "keys": 251
+    },
+    "loginEmail": {
+      "stages": [
+        "FETCH",
+        "IXSCAN"
+      ],
+      "indexNames": [
+        "email_1"
+      ],
+      "returned": 1,
+      "documents": 1,
+      "keys": 1
+    },
+    "managerRecent": {
+      "stages": [
+        "PROJECTION_SIMPLE",
+        "COLLSCAN"
+      ],
+      "indexNames": [],
+      "returned": 2002,
+      "documents": 2002,
+      "keys": 0
+    },
+    "managerFiltered": {
+      "stages": [
+        "PROJECTION_SIMPLE",
+        "COLLSCAN"
+      ],
+      "indexNames": [],
+      "returned": 1111,
+      "documents": 2002,
+      "keys": 0
+    }
+  },
+  "restore": {
+    "counts": {
+      "users": 20,
+      "risks": 2002,
+      "authwindows": 1
+    },
+    "documentsAndIndexesMatch": true,
+    "restoredUniqueConstraintRejectsDuplicate": true
+  }
+}

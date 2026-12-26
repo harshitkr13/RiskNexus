@@ -1,0 +1,58 @@
+# Draft for a separate Render staging Blueprint. Use only with approval.
+services:
+  - type: pserv
+    name: risknexus-ml-staging
+    runtime: python
+    plan: starter
+    branch: improvement/phase-01-audit
+    rootDir: ml
+    autoDeployTrigger: 'off'
+    buildCommand: pip install -r requirements-staging.txt && python -m pip check && python -m unittest -v test_predict
+    startCommand: gunicorn --bind 0.0.0.0:$PORT predict:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: '3.12.16'
+      - key: PORT
+        value: '10000'
+
+  - type: web
+    name: risknexus-api-staging
+    runtime: node
+    plan: starter
+    branch: improvement/phase-01-audit
+    rootDir: server
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: NODE_VERSION
+        value: '22.24.0'
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: ML_SERVICE_URL
+        sync: false
+
+  - type: web
+    name: risknexus-spa-staging
+    runtime: static
+    branch: improvement/phase-01-audit
+    rootDir: client
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci && CI=true npm run build
+    staticPublishPath: build
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: '22.24.0'
+      - key: REACT_APP_API_URL
+        sync: false

@@ -1,5 +1,7 @@
 # RiskNexus final readiness report
 
+The [Phase 08B release gates](PHASE_08B_RELEASE_GATES.md) supersede this report's production readiness status. The scored assessment below records the Phase 07 handover.
+
 **Verdict.** Ready for local development, a portfolio demo with synthetic data and technical interviews. Production release approval remains open. This is a documentation milestone on `improvement/phase-01-audit`. Application source is assessed at `50a0367`, with `950e9c3` as the original audited baseline.
 
 ## 100-point rubric
