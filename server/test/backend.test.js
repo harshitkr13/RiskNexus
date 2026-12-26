@@ -89,6 +89,58 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
   const seed = { title:'Synthetic risk', description:'Local fixture', category:'Operational', likelihood:3, impact:4,
     affectedUsers:1, financialImpact:0, regulatoryImpact:0, detectionDifficulty:1, previousIncidents:0 };
   let route;
+  await t.test('manager register bounds and orders the complete filtered result', async () => {
+    const endpoint = '/risks/register';
+    const page = (query = '') => api('GET', endpoint + query, manager.token);
+    assert.equal((await api('GET', endpoint)).status, 401);
+    assert.equal((await api('GET', endpoint, employee.token)).status, 403);
+    assert.deepEqual((await page()).body, { risks: [], page: 1, pageSize: 25, total: 0, totalPages: 0 });
+    for (const query of ['page=0', 'page=-1', 'page=1.5', 'page=1&page=2', 'pageSize=101',
+      'pageSize=0', 'page=9007199254740991', 'sort=title', 'status=unknown', 'category[]=Other']) {
+      assert.equal((await page('?' + query)).status, 400, query);
+    }
+    const fixtures = Array.from({ length: 102 }, (_, i) => ({
+      ...seed, title: 'Page [fixture] ' + i, createdBy: new mongoose.Types.ObjectId(owner.user.id),
+      createdAt: new Date('2026-01-01'), category: i === 0 ? 'Other' : 'Operational',
+      score: i % 2 ? 25 : 12, level: i % 2 ? 'Critical' : 'High',
+      status: i === 101 ? undefined : 'Open',
+    }));
+    const inserted = await Risk.collection.insertMany(fixtures);
+    try {
+      const { body: first } = await page();
+      assert.equal(first.risks.length, 25);
+      assert.equal(first.totalPages, 5);
+      assert.equal((await page('?pageSize=100')).body.risks.length, 100);
+      const expected = Object.values(inserted.insertedIds).map(String).reverse();
+      assert.deepEqual(first.risks.map(row => row._id), expected.slice(0, 25));
+      assert.deepEqual((await page('?page=3')).body.risks.map(row => row._id), expected.slice(50, 75));
+      assert.deepEqual((await page('?page=3&pageSize=20&sort=score')).body.risks.map(row => row._id),
+        [...expected.filter((_, i) => i % 2 === 0), ...expected.filter((_, i) => i % 2 === 1)].slice(40, 60));
+      const endpointQuery = '?pageSize=10&sort=score&search=%5BFiXtUrE%5D&category=Operational&status=Open&level=Critical';
+      const filtered = expected.filter((_, i) => i % 2 === 0);
+      for (const index of [1, 3, 6]) {
+        const response = await page(endpointQuery + '&page=' + index);
+        assert.equal(response.status, 200);
+        assert.equal(response.body.total, 51);
+        assert.deepEqual(response.body.risks.map(row => row._id), filtered.slice((index - 1) * 10, index * 10));
+      }
+      const { body: last } = await page(endpointQuery + '&page=6');
+      assert.equal(last.totalPages, 6);
+      assert.equal((await api('PUT', '/risks/' + last.risks[0]._id + '/status', manager.token,
+        { status: 'Resolved' })).status, 200);
+      const { body: boundary } = await page(endpointQuery + '&page=6');
+      assert.equal(boundary.totalPages, 5);
+      assert.deepEqual(boundary.risks, []);
+      assert.equal((await page('?search=%5Bmissing%5D')).body.total, 0);
+      assert.equal(first.risks[0].status, 'Open');
+      assert.equal(first.risks[0].createdBy.email, undefined);
+      assert.equal(first.risks[0].description, undefined);
+      assert.equal((await api('GET', '/risks?view=register', employee.token)).body.risks.length, 0);
+    } finally {
+      await Risk.deleteMany({ _id: { $in: Object.values(inserted.insertedIds) } });
+    }
+  });
+
   await t.test('scoring, input validation and ownership', async () => {
     for (const [a,b,level] of [[1,5,'Low'],[2,3,'Medium'],[3,4,'High'],[4,5,'Critical']]) {
       const r = await api('POST','/risks',owner.token,{...seed,likelihood:a,impact:b,score:0,level:'Low'});

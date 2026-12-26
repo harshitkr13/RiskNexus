@@ -164,6 +164,59 @@ router.get('/dashboard', requireManager, async (req, res) => {
   }
 });
 
+router.get('/register', requireManager, async (req, res) => {
+  const { page: rawPage = '1', pageSize: rawSize = '25', search = '',
+    category = '', status = '', level = '', sort = 'recent' } = req.query;
+  const positiveInteger = value => typeof value === 'string' && /^[1-9]\d*$/.test(value) &&
+    Number.isSafeInteger(Number(value));
+  if (!positiveInteger(rawPage) || !positiveInteger(rawSize)) {
+    return res.status(400).json({ message: 'Invalid page or page size.' });
+  }
+  const page = Number(rawPage);
+  const pageSize = Number(rawSize);
+  const offset = (page - 1) * pageSize;
+  if (pageSize > 100 || !Number.isSafeInteger(offset + pageSize)) {
+    return res.status(400).json({ message: 'Provide a valid page and a page size from 1 to 100.' });
+  }
+  if (typeof search !== 'string' || search.length > 200 ||
+      !['recent', 'score'].includes(sort) ||
+      !Object.entries({ category, status, level }).every(([key, value]) =>
+        value === '' || Risk.schema.path(key).enumValues.includes(value))) {
+    return res.status(400).json({ message: 'Invalid risk register filters or sort order.' });
+  }
+
+  const filter = {};
+  if (search.trim()) filter.title = { $regex: search.trim().replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&'), $options: 'i' };
+  if (category) filter.category = category;
+  if (level) filter.level = level;
+  if (status === 'Open') filter.status = { $in: ['Open', null] };
+  else if (status) filter.status = status;
+  const newest = { createdAt: -1, _id: -1 };
+  const order = sort === 'score' ? { score: -1, ...newest } : newest;
+
+  try {
+    const [result] = await Risk.aggregate([
+      { $match: filter },
+      { $project: { title: 1, category: 1, score: 1, level: 1, status: 1, createdAt: 1, createdBy: 1, assignedTo: 1 } },
+      { $facet: {
+        rows: [{ $sort: order }, { $skip: offset }, { $limit: pageSize }],
+        count: [{ $count: 'total' }],
+      } },
+    ]);
+    const total = result.count[0]?.total ?? 0;
+    const risks = await Risk.populate(result.rows, [
+      { path: 'createdBy', select: 'name' }, { path: 'assignedTo', select: 'name' },
+    ]);
+    for (const risk of risks) {
+      risk.status ??= 'Open';
+      risk.assignedTo ??= null;
+    }
+    res.json({ risks, page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
+  } catch {
+    res.status(500).json({ message: 'Server error while fetching the risk register.' });
+  }
+});
+
 router.get('/', async (req, res) => {
   try {
     const filter = req.user.role === 'manager'

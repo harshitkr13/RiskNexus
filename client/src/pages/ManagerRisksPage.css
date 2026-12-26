@@ -19,3 +19,5 @@
   .manager-action-cell .cell-label, .manager-action-cell p { grid-column: 1 / -1; }
   .manager-action-cell button { margin-top: 0; }
 }
+.register-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; margin-block: 1rem; }
+.register-pagination button[aria-disabled="true"] { opacity: .55; cursor: default; }
