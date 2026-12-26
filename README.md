@@ -1,243 +1,107 @@
-# RiskNexus — Full-Stack Risk Management Platform with ML & Generative AI
+# RiskNexus
 
-RiskNexus (RiskFlow) is a full-stack risk management platform built with React, Node.js/Express, MongoDB Atlas, a Python Flask Machine Learning microservice, and Google Gemini Generative AI. It enables organizations to report, evaluate, assign, track, and mitigate operational risks through transparent rule-based scoring, data-driven ML predictions, and AI-generated mitigation strategies.
+RiskNexus is a web application for reporting and triaging operational risks. It gives employees a place to record an issue and its impact, and gives managers one register for comparing severity, assigning follow-up and tracking resolution.
 
----
+## What you can do
 
-## Live Production Deployment
+| Role | Workflow |
+|---|---|
+| Employee | Register and sign in. Report a risk with a category, likelihood, impact and escalation inputs. View reports you created and risks assigned to you. Edit or delete your own reports. |
+| Manager | Review organization-wide totals and unresolved high-priority risks. Search, filter and page through the register. Assign an employee, update status, resolve or reopen a report, and optionally request an advisory assessment. |
 
-RiskNexus is fully deployed on **Render Free Tier** using a multi-service cloud architecture:
+The server calculates **score = likelihood × impact**. Both inputs are integers from 1 to 5. Scores of 1–5 are Low, 6–11 Medium, 12–19 High and 20–25 Critical. Assignment to a different employee moves a report to Under Review. Managers can set Open, Under Review, In Progress or Resolved, including reopening a resolved report.
 
-| Service | Component | Platform | Production URL |
-|---|---|---|---|
-| **Frontend** | React 18 SPA | Render Static Site | [https://risknexus-frontend.onrender.com](https://risknexus-frontend.onrender.com) |
-| **Backend API** | Node.js / Express | Render Web Service | [https://risknexus-backend.onrender.com](https://risknexus-backend.onrender.com) |
-| **ML Microservice** | Python / Flask | Render Web Service | [https://risknexus-ml.onrender.com](https://risknexus-ml.onrender.com) |
-| **Database** | MongoDB Atlas | Managed Cloud Cluster | Managed Database |
-| **Generative AI** | Google Gemini API | Cloud Generative AI | `gemini-flash-latest` |
+The local Flask service uses a saved scikit-learn pipeline to estimate escalation from structured features. The optional Gemini integration produces a summary, potential impact and mitigation suggestions. Both are manager-only advisories. The rule-based score and saved risk state are maintained independently.
 
----
+## Architecture and security
 
-## System Architecture
+The React 18 SPA uses React Router and Create React App tooling. It talks to an Express 4 API on Node.js. Mongoose persists users, risks and authentication rate counters in MongoDB. Express calls the Flask service over HTTP and optionally calls Gemini through Google's SDK. The repository includes a Render blueprint for the static frontend and two web services.
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                    React Frontend                       │
-│        (Render Static Site: risknexus-frontend)         │
-└────────────────────────────┬────────────────────────────┘
-                             │
-                             │ REST API / JSON / JWT Header
-                             ▼
-┌─────────────────────────────────────────────────────────┐
-│                 Node.js Express Backend                 │
-│        (Render Web Service: risknexus-backend)          │
-└───────┬────────────────────┬────────────────────┬───────┘
-        │                    │                    │
-        │ Mongoose (SRV)     │ REST API (HTTP)    │ Google AI SDK (HTTPS)
-        ▼                    ▼                    ▼
-┌───────────────┐    ┌───────────────┐    ┌───────────────┐
-│ MongoDB Atlas │    │   Python ML   │    │ Google Gemini │
-│ Cloud Database│    │ Microservice  │    │   API Model   │
-│               │    │(risknexus-ml) │    │               │
-└───────────────┘    └───────────────┘    └───────────────┘
-```
+Public registration creates employee accounts. The API issues expiring JWTs and reloads the user's role from MongoDB on protected requests. Server-side checks enforce both role and record ownership. The frontend uses token claims for navigation. Passwords are hashed with bcrypt, and login and registration use MongoDB-backed rate limits.
 
-### Microservice Responsibilities
-- **React Frontend**: Static single-page app providing responsive dashboards, risk forms, search/filtering, and role-based workflows.
-- **Node.js/Express Backend**: Core business logic, authentication, JWT verification, RBAC middleware, rule-based risk scoring, and database persistence.
-- **Python ML Microservice**: Isolated microservice running Flask & scikit-learn to provide predictive escalation probability based on trained decision trees.
-- **Google Gemini API**: Server-side Generative AI integration generating plain-language executive summaries, impact assessments, and actionable mitigations.
+[Architecture and data flow](docs/ARCHITECTURE.md) · [Security review](docs/audit/SECURITY_REVIEW.md)
 
----
+## Screenshots
 
-## Technology Stack
+![RiskNexus landing page](docs/screenshots/home.png)
 
-### Frontend
-- **Framework**: React 18 (`react-scripts` v5)
-- **Routing**: React Router v7 (`react-router-dom`)
-- **Styling**: Plain Vanilla CSS (HSL colors, glassmorphism, responsive grid & flexbox layouts)
-- **HTTP Client**: Native Browser `fetch` API
+[Employee overview](docs/screenshots/employee.png) · [Manager dashboard](docs/screenshots/manager.png) · [Manager register on desktop](docs/audit/phase06b/register-1440.png) · [Manager register on mobile](docs/audit/phase06b/register-390.png)
 
-### Backend API
-- **Runtime**: Node.js v20.19+ (tested on 22.22.2)
-- **Framework**: Express.js v4
-- **Database ORM**: Mongoose v9
-- **Security**: Helmet v8 (HTTP Security Headers), CORS (Origin-restricted)
-- **Authentication**: JSON Web Token (`jsonwebtoken` v9), Password Hashing (`bcryptjs` v3)
-- **Generative AI SDK**: `@google/generative-ai` v0.24
+## Run locally
 
-### Machine Learning Microservice
-- **Language**: Python 3.9+
-- **Web Framework**: Flask v3
-- **WSGI Production Server**: `gunicorn` (Linux) / `waitress` (Windows)
-- **ML Pipeline**: `scikit-learn` (`DecisionTreeClassifier` with `OneHotEncoder`), `pandas`, `joblib`
+Install Node.js **20.19.0 or newer**, npm, MongoDB and Python. Verification used Node 20.19.0 and 22.22.2, MongoDB 7.0.24 and Python 3.12.4. Use a disposable local database and keep credentials in your shell or ignored local dotenv files.
 
----
+Start MongoDB on loopback with an existing writable data directory. In PowerShell, for example:
 
-## Core Features & Workflow
+~~~powershell
+$mongoData = New-Item -ItemType Directory -Force "$env:TEMP/risknexus-mongo"
+mongod --bind_ip 127.0.0.1 --dbpath $mongoData.FullName
+~~~
 
-### 1. Role-Based Access Control (RBAC)
-- **Employee Accounts**: Created via public registration. Can report risks, edit/delete their own risks, and view risks assigned to them.
-- **Manager Accounts**: Elevated role assigned in database. Access to Manager Dashboard, organizational risk health metrics, risk assignment, status management, ML predictions, and Gemini AI assessments.
-- **Backend Protection**: Enforced server-side via `protect` (JWT validation) and `requireManager` middleware.
+Open a new terminal for each service, starting in the repository root.
 
-### 2. Tri-Layer Risk Assessment
-
-| Assessment Layer | Technology | Purpose | Output Example |
-|---|---|---|---|
-| **1. Rule-Based Score** | Node.js Engine | Deterministic, transparent evaluation (`Likelihood × Impact`) | Score: 20 → Level: **Critical** |
-| **2. ML Prediction** | Python DecisionTree | Predictive escalation assessment based on historical patterns | Priority: **High Priority** (100% Escalation Probability) |
-| **3. Generative AI** | Google Gemini API | Plain-language executive summary & mitigation recommendations | 4 Actionable Mitigation Steps |
-
-### 3. Manager Risk Dashboard & Analytics
-- **Summary Statistics**: Total Risks, Open, Under Review, In Progress, Resolved.
-- **Severity Distribution**: Visual visual bar indicators for Critical, High, Medium, Low severities.
-- **High-Priority Section**: Top 5 Critical and High risks requiring urgent attention.
-- **Category Analytics**: Quantitative risk distribution across 7 organizational categories.
-- **Client-Side Filtering**: Live search by title, category, status, and severity level with instant clear filters and counter.
-
----
-
-## Environment Variables Configuration
-
-To run RiskNexus locally or in production, configure environment variables as shown below. **Never commit actual secret credentials into version control.**
-
-### Backend (`server/.env`)
-```env
-PORT=5000
-MONGO_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/risknexus?retryWrites=true&w=majority
-JWT_SECRET=<random-secret-at-least-32-bytes-in-production>
-GEMINI_API_KEY=<your-google-gemini-api-key>
-ML_SERVICE_URL=https://risknexus-ml.onrender.com
-CLIENT_ORIGIN=https://risknexus-frontend.onrender.com
-```
-
-### Frontend (`client/.env`)
-```env
-REACT_APP_API_URL=https://risknexus-backend.onrender.com
-```
-
-### ML Service (`ml/` Environment / Runtime)
-```env
-PORT=5001
-```
-
----
-
-## Local Development Setup
-
-### Prerequisites
-- Node.js v20.19+ (tested on 22.22.2)
-- Python 3.9+
-- MongoDB Atlas Cloud Cluster account
-
-### 1. Clone the Repository
-```bash
-git clone https://github.com/harshitkr13/RiskNexus.git
-cd RiskNexus
-```
-
-### 2. Start the Express Backend
-```bash
+~~~powershell
+# Backend
 cd server
-npm install
-# Create .env file based on Environment Variables section
-npm run dev
-```
-*Backend runs on `http://localhost:5000`*
-
-### 3. Start the Python ML Service
-```bash
-cd ml
-pip install -r requirements.txt
-python predict.py
-```
-*ML microservice runs on `http://localhost:5001`*
-
-### 4. Start the React Frontend
-```bash
-cd client
-npm install
+npm ci
+$env:MONGO_URI = 'mongodb://127.0.0.1:27017/risknexus_local'
+$env:JWT_SECRET = node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))"
+$env:GEMINI_API_KEY = ''
 npm start
-```
-*Frontend runs on `http://localhost:3000`*
+~~~
 
----
+~~~powershell
+# Optional local ML service
+cd ml
+$mlVenv = Join-Path $env:TEMP risknexus-ml-venv
+python -m venv $mlVenv
+& "$mlVenv/Scripts/python.exe" -m pip install -r requirements.txt
+& "$mlVenv/Scripts/python.exe" -m flask --app predict run --host 127.0.0.1 --port 5001
+~~~
 
-## Render Cloud Deployment (`render.yaml` Blueprint)
+~~~powershell
+# Frontend
+cd client
+npm ci
+npm start
+~~~
 
-The repository includes a `render.yaml` Blueprint that provisions all three cloud services automatically:
+Open [localhost:3000](http://localhost:3000). The API defaults to port 5000. [Readiness](http://localhost:5000/api/health/ready) should return HTTP 200 after API startup with an active MongoDB connection. The Flask service has its own startup.
 
-```yaml
-services:
-  - type: web
-    name: risknexus-ml
-    env: python
-    plan: free
-    rootDir: ml
-    buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn --bind 0.0.0.0:$PORT predict:app
+For a local manager demonstration, register a separate account in the UI. In a Mongo shell connected to the disposable database, replace the example address below with that account's address, then sign in again to obtain a manager token.
 
-  - type: web
-    name: risknexus-backend
-    env: node
-    plan: free
-    rootDir: server
-    buildCommand: npm install
-    startCommand: npm start
-    envVars:
-      - key: ML_SERVICE_URL
-        value: https://risknexus-ml.onrender.com
-      - key: MONGO_URI
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: GEMINI_API_KEY
-        sync: false
+~~~javascript
+use risknexus_local
+db.users.updateOne({ email: "manager@example.test" }, { $set: { role: "manager" } })
+~~~
 
-  - type: web
-    name: risknexus-frontend
-    runtime: static
-    rootDir: client
-    buildCommand: npm install && npm run build
-    staticPublishPath: build
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: REACT_APP_API_URL
-        value: https://risknexus-backend.onrender.com
-```
+### Environment variables
 
-### Deploying via Render Dashboard
-1. Log into [Render Dashboard](https://dashboard.render.com).
-2. Click **New +** → **Blueprint** and select `harshitkr13/RiskNexus`.
-3. When prompted by Render, enter the secret environment variables (`MONGO_URI`, `JWT_SECRET`, `GEMINI_API_KEY`).
-4. Click **Apply**.
+| Service | Variable | Purpose |
+|---|---|---|
+| API | `MONGO_URI`, `JWT_SECRET` | Required. Use a random signing secret. Production rejects secrets shorter than 32 bytes. |
+| API | `PORT`, `CLIENT_ORIGIN` | Defaults to `5000` and `http://localhost:3000`. Set the actual frontend origin when hosting separately. |
+| API | `ML_SERVICE_URL`, `GEMINI_API_KEY` | ML defaults to `http://localhost:5001`. Leave the Gemini key unset for local core workflows. Never expose it to the frontend. |
+| API | `TRUSTED_PROXY_CIDRS` | Optional comma-separated trusted ingress addresses or CIDRs. Leave unset locally. Configure only where ingress overwrites forwarding headers. |
+| Frontend | `REACT_APP_API_URL` | Defaults to `http://localhost:5000`. Use the API base URL without the `/api` suffix. Set before building. |
+| ML | `PORT` | Optional for direct `python predict.py`, which defaults to 5001. The Flask CLI and Render Gunicorn command pass the port explicitly. |
 
----
+### Tests and production build
 
-## Verified Production Functional Test
+Run the commands from the directories shown. The API suite launches its own temporary MongoDB server. Set `MONGOD_BINARY` to the executable path if it is outside PATH. `RISKNEXUS_TEST_TEMP` can point to an existing scratch directory with space for the database journal.
 
-The production deployment was verified by creating and evaluating a deployment test risk:
+| Directory | Command |
+|---|---|
+| `server/` | `npm test` |
+| `ml/` | `python -m unittest -v test_predict` using the environment with ML dependencies |
+| `client/` | `node node_modules/react-scripts/bin/react-scripts.js test --watchAll=false --runInBand` |
+| `client/` | `node node_modules/eslint/bin/eslint.js --no-eslintrc --config node_modules/eslint-config-react-app/index.js src --ext .js --max-warnings 0` |
+| `client/` | `npm run build` after setting the build-time API URL |
 
-- **Risk Title**: `Production API Security Risk`
-- **Category**: `Data Security`
-- **Likelihood / Impact**: `4 / 5` (Affected Users: 5, Financial Impact: 4, Regulatory Impact: 4, Detection Difficulty: 4, Previous Incidents: 1)
-- **Rule-Based Result**: Score `20` → Severity **Critical**
-- **ML Microservice Output**: `High Priority` (100% Escalation Probability)
-- **Generative AI Assessment Output**: Executive summary, impact evaluation, and 4 actionable mitigation steps.
+Serve `client/build` as static assets with an `index.html` fallback for client-side routes. Keep API credentials on the backend. The [test report](docs/audit/TEST_REPORT.md) records the exercised cases and environments.
 
----
+## Verified performance and limits
 
-## Free-Tier Operational Considerations
+With 6,000 synthetic risks, the paged manager register transferred 25 risks on its first page. The risk response fell from 1,583,888 to 6,711 uncompressed bytes, and median navigation-to-rows time fell from 4.52 seconds to 354 milliseconds across three local Chromium samples per build. These figures describe the documented fixture and machine. [Benchmark methodology and raw evidence](docs/audit/PERFORMANCE_REPORT.md#phase-06b-manager-register-pagination)
 
-- **Free Tier Cold Starts**: Render web services spin down after 15 minutes of inactivity. The initial request following a period of inactivity may experience a **30–50 second cold start delay** while Render provisions the container. This is a standard cloud hosting limitation and not an application defect.
-- **MongoDB Atlas Access**: MongoDB Atlas Network Access is configured to allow connections from Render's cloud infrastructure (`0.0.0.0/0`).
-
----
-
-## License
-
-This project was built for educational, portfolio, and technical demonstration purposes.
+The register still performs exact counts and can scan records for substring search. The employee register and assignment directory still load all visible entries. CRA has residual dependency advisories. Live Gemini, Render staging, production index rollout and screen-reader workflows remain unverified. The checked-in ML artifact loads with the tested environment. Python dependencies remain unpinned. [Final readiness assessment](docs/audit/FINAL_READINESS_REPORT.md) · [Interview guide](docs/INTERVIEW_GUIDE.md)

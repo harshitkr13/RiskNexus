@@ -54,3 +54,7 @@ Phase 06 completed on the local improvement branch. Core workflows passed indepe
 ## Phase 06B
 
 The manager register now uses the manager-only GET /api/risks/register endpoint. The UI loads up to 25 rows at a time, with global title search, category/status/severity filters, stable sorting and exact filtered counts. The existing employee and dashboard contracts are unchanged. See the [scalability evidence](PERFORMANCE_REPORT.md#phase-06b-manager-register-pagination).
+
+## Phase 07 handover
+
+The final delivery package includes the README, architecture walkthrough, technical interview guide, current synthetic-data screenshots and a scored readiness assessment. The production build and all local suites passed on the Phase 06B application source. See the [readiness report](FINAL_READINESS_REPORT.md) for release gates and the verified preview.
