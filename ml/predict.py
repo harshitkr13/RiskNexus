@@ -19,25 +19,30 @@ def predict():
     if model_pipeline is None:
         return jsonify({"message": "ML model is not loaded properly."}), 500
 
-    data = request.json
+    data = request.get_json(silent=True)
     if not isinstance(data, dict) or not data:
         return jsonify({"message": "No input data provided."}), 400
 
-    # The pipeline expects a DataFrame with these columns:
-    # category, likelihood, impact, affectedUsers, financialImpact, regulatoryImpact, detectionDifficulty, previousIncidents
-    expected_fields = [
-        "category", "likelihood", "impact", "affectedUsers", 
-        "financialImpact", "regulatoryImpact", "detectionDifficulty", "previousIncidents"
-    ]
-    
-    # Simple validation to ensure all fields are present
-    for field in expected_fields:
-        if field not in data:
-            return jsonify({"message": f"Missing required field: {field}"}), 400
-            
-    # Convert input to DataFrame (one row)
-    input_df = pd.DataFrame([data])
-    
+    categories = {"Data Security", "Financial", "Operational", "Compliance",
+                  "Access Control", "Process", "Other"}
+    category = data.get("category")
+    if not isinstance(category, str) or category not in categories:
+        return jsonify({"message": "Invalid category."}), 400
+
+    ranges = {
+        "likelihood": (1, 5), "impact": (1, 5), "affectedUsers": (1, 5),
+        "financialImpact": (0, 5), "regulatoryImpact": (0, 5),
+        "detectionDifficulty": (1, 5), "previousIncidents": (0, 2**53 - 1),
+    }
+    row = {"category": category}
+    for field, (lower, upper) in ranges.items():
+        value = data.get(field)
+        if type(value) is not int or not lower <= value <= upper:
+            return jsonify({"message": f"Invalid {field}."}), 400
+        row[field] = value
+
+    input_df = pd.DataFrame([row])
+
     try:
         # Predict class
         prediction = model_pipeline.predict(input_df)[0]

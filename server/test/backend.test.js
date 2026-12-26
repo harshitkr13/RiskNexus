@@ -37,9 +37,9 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
-  async function api(method, route, token, body) {
+  async function api(method, route, token, body, headers = {}) {
     const response = await fetch('http://127.0.0.1:' + server.address().port + '/api' + route,
-      { method, headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) }, body: JSON.stringify(body) });
+      { method, headers: { ...headers, 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) }, body: JSON.stringify(body) });
     return { status: response.status, body: await response.json(), retry: response.headers.get('retry-after') };
   }
   await t.test('configuration and readiness', async () => {
@@ -114,6 +114,88 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
     assert.equal((await api('DELETE',route,owner.token)).status,200);
     assert.equal((await api('GET',route,owner.token)).status,404);
   });
+  await t.test('submission retry, stale edit and lifecycle summary', async () => {
+    const key = { 'Idempotency-Key': 'local-risk-retry' };
+    const submit = (token, overrides = {}, headers = key) =>
+      api('POST', '/risks', token, { ...seed, ...overrides }, headers);
+    const initial = await Promise.all([1, 2].map(() => submit(owner.token)));
+    assert.deepEqual(initial.map(result => result.status).sort(), [200, 201]);
+    const first = initial[0].body;
+    assert.equal(first._id, initial[1].body._id);
+    assert.equal(first.submissionKey, undefined);
+    assert.equal(first.submissionHash, undefined);
+    assert.equal((await submit(owner.token, { title: 'Different risk' })).status, 409);
+    assert.equal((await submit(owner.token, {}, { 'Idempotency-Key': 'bad key' })).status, 400);
+    assert.equal((await submit(employee.token)).status, 201);
+    const endpoint = '/risks/' + first._id;
+    assert.equal((await api('PUT', endpoint, owner.token, { version: '0' })).status, 400);
+
+    const changed = await api('PUT', endpoint, owner.token, {
+      version: first.__v, description: 'Zero inputs retained', financialImpact: 0,
+      regulatoryImpact: 0, previousIncidents: 0,
+    });
+    assert.equal(changed.status, 200);
+    assert.equal(changed.body.financialImpact, 0);
+    assert.equal(changed.body.regulatoryImpact, 0);
+    assert.equal(changed.body.previousIncidents, 0);
+    assert.equal((await api('PUT', endpoint, owner.token, { version: first.__v, impact: 1 })).status, 409);
+    assert.equal((await api('GET', endpoint, owner.token)).body.score, first.score);
+
+    for (const status of ['Under Review', 'In Progress', 'Resolved', 'Open']) {
+      assert.equal((await api('PUT', endpoint + '/status', manager.token, { status })).body.status, status);
+      assert.equal((await api('GET', endpoint, owner.token)).body.status, status);
+      const summary = (await api('GET', '/risks/summary', manager.token)).body;
+      const list = (await api('GET', '/risks', manager.token)).body;
+      assert.equal(summary.total, list.length);
+      for (const [key, label] of Object.entries({
+        open: 'Open', underReview: 'Under Review', inProgress: 'In Progress', resolved: 'Resolved',
+      })) {
+        assert.equal(summary.status[key], list.filter(risk => risk.status === label).length);
+      }
+      for (const [key, count] of Object.entries(summary.level)) {
+        assert.equal(count, list.filter(risk => risk.level.toLowerCase() === key).length);
+      }
+    }
+  });
+
+  await t.test('ML feature mapping, output checks and offline behavior', async sub => {
+    const created = await api('POST', '/risks', owner.token, seed);
+    const endpoint = '/risks/' + created.body._id + '/ml-prediction';
+    let requestBody;
+    let reply = { prediction: 0, priority: 'Normal Priority', escalationProbability: 0, extra: 'ignored' };
+    const stub = require('node:http').createServer(async (req, res) => {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      requestBody = JSON.parse(Buffer.concat(chunks));
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify(reply));
+    });
+    stub.listen(0, '127.0.0.1');
+    await once(stub, 'listening');
+    const previousUrl = process.env.ML_SERVICE_URL;
+    process.env.ML_SERVICE_URL = 'http://127.0.0.1:' + stub.address().port;
+    sub.after(async () => {
+      if (stub.listening) await new Promise(resolve => stub.close(resolve));
+      if (previousUrl === undefined) delete process.env.ML_SERVICE_URL;
+      else process.env.ML_SERVICE_URL = previousUrl;
+    });
+    assert.equal((await api('GET', endpoint, employee.token)).status, 403);
+    const success = await api('GET', endpoint, manager.token);
+    assert.equal(success.status, 200);
+    assert.deepEqual(success.body, { prediction: 0, priority: 'Normal Priority', escalationProbability: 0 });
+    const { title, description, ...features } = seed;
+    assert.deepEqual(requestBody, features);
+    for (const invalid of [{}, { ...reply, escalationProbability: 101 }, { ...reply, priority: 'High Priority' }]) {
+      const valid = reply;
+      reply = invalid;
+      assert.equal((await api('GET', endpoint, manager.token)).status, 503);
+      reply = valid;
+    }
+    await new Promise(resolve => stub.close(resolve));
+    assert.equal((await api('GET', endpoint, manager.token)).status, 503);
+    assert.equal((await api('GET', '/risks/' + created.body._id, owner.token)).status, 200);
+  });
+
   await t.test('AI assessment response and timeout contract', async sub => {
     const { GoogleGenerativeAI } = require('@google/generative-ai');
     const valid = { summary:'Summary', potentialImpact:'Impact', mitigation:['One','Two','Three'] };

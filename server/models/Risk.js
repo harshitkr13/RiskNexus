@@ -97,6 +97,9 @@ const riskSchema = new mongoose.Schema(
       min: 0,
     },
 
+    submissionKey: { type: String, select: false },
+    submissionHash: { type: String, select: false },
+
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -115,5 +118,10 @@ const riskSchema = new mongoose.Schema(
     timestamps: true, // automatically adds createdAt and updatedAt
   }
 );
+
+riskSchema.index({ createdBy: 1, submissionKey: 1 }, {
+  unique: true,
+  partialFilterExpression: { submissionKey: { $exists: true } },
+});
 
 module.exports = mongoose.model('Risk', riskSchema);

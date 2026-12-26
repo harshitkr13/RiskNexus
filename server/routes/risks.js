@@ -6,6 +6,7 @@
 const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
+const { createHash } = require('node:crypto');
 const Risk = require('../models/Risk');
 const User = require('../models/User');
 const { protect, requireManager } = require('../middleware/auth');
@@ -51,50 +52,46 @@ router.post('/', validateRisk, async (req, res) => {
     affectedUsers, financialImpact, regulatoryImpact, detectionDifficulty, previousIncidents
   } = req.body;
 
-  // Basic validation
-  if (!title || !description || !category || !likelihood || !impact ||
-      affectedUsers === undefined || financialImpact === undefined || 
-      regulatoryImpact === undefined || detectionDifficulty === undefined || 
-      previousIncidents === undefined) {
+  const fields = {
+    title, description, category, likelihood, impact,
+    affectedUsers, financialImpact, regulatoryImpact, detectionDifficulty, previousIncidents,
+  };
+  if (Object.values(fields).some(value => value === undefined)) {
     return res.status(400).json({ message: 'Please provide all required fields.' });
   }
 
-  // Validate likelihood and impact ranges (1–5)
-  if (likelihood < 1 || likelihood > 5 || impact < 1 || impact > 5) {
-    return res.status(400).json({ message: 'Likelihood and Impact must be between 1 and 5.' });
+  const key = req.get('Idempotency-Key');
+  if (key !== undefined && !/^[a-zA-Z0-9_-]{1,128}$/.test(key)) {
+    return res.status(400).json({ message: 'Invalid submission key.' });
   }
 
-  // Validate ML fields
-  if (affectedUsers < 1 || affectedUsers > 5) return res.status(400).json({ message: 'Affected Users must be between 1 and 5.' });
-  if (financialImpact < 0 || financialImpact > 5) return res.status(400).json({ message: 'Financial Impact must be between 0 and 5.' });
-  if (regulatoryImpact < 0 || regulatoryImpact > 5) return res.status(400).json({ message: 'Regulatory Impact must be between 0 and 5.' });
-  if (detectionDifficulty < 1 || detectionDifficulty > 5) return res.status(400).json({ message: 'Detection Difficulty must be between 1 and 5.' });
-  if (previousIncidents < 0) return res.status(400).json({ message: 'Previous Incidents must be >= 0.' });
+  const filter = { createdBy: req.user.id, submissionKey: key };
+  const hash = key && createHash('sha256').update(JSON.stringify(fields)).digest('hex');
+  const respond = (risk, status) => {
+    const publicRisk = risk.toObject();
+    delete publicRisk.submissionKey;
+    delete publicRisk.submissionHash;
+    return res.status(status).json(publicRisk);
+  };
 
   try {
-    const { score, level } = calculateRiskScore(Number(likelihood), Number(impact));
+    const { score, level } = calculateRiskScore(likelihood, impact);
+    const input = { ...fields, score, level, createdBy: req.user.id };
+    if (!key) return respond(await Risk.create(input), 201);
 
-    const risk = await Risk.create({
-      title,
-      description,
-      category,
-      likelihood,
-      impact,
-      affectedUsers,
-      financialImpact,
-      regulatoryImpact,
-      detectionDifficulty,
-      previousIncidents,
-      score,
-      level,
-      createdBy: req.user.id,
-      // status defaults to "Open", assignedTo defaults to null
-    });
-
-    res.status(201).json(risk);
+    try {
+      return respond(await Risk.create({ ...input, submissionKey: key, submissionHash: hash }), 201);
+    } catch (error) {
+      if (error.code !== 11000 || !error.keyPattern?.submissionKey) throw error;
+      const existing = await Risk.findOne(filter).select('+submissionHash');
+      if (!existing || existing.submissionHash !== hash) {
+        return res.status(409).json({ message: 'This submission key has already been used.' });
+      }
+      return respond(existing, 200);
+    }
   } catch (error) {
     console.error('Create risk error:', error.message);
-    res.status(500).json({ message: 'Server error while creating risk.' });
+    return res.status(500).json({ message: 'Server error while creating risk.' });
   }
 });
 
@@ -103,37 +100,29 @@ router.post('/', validateRisk, async (req, res) => {
 // This route MUST be registered before /:id so Express does not try to
 // interpret the string "summary" as a MongoDB ObjectId.
 //
-// The backend calculates all counts using countDocuments — no data is
-// fetched into memory and no calculation happens in React.
+// Build the status and severity totals from the same aggregation.
 router.get('/summary', requireManager, async (req, res) => {
   try {
-    // Run all count queries in parallel using Promise.all for efficiency
-    const [
-      total,
-      open,
-      underReview,
-      inProgress,
-      resolved,
-      critical,
-      high,
-      medium,
-      low,
-    ] = await Promise.all([
-      Risk.countDocuments(),
-      Risk.countDocuments({ status: 'Open' }),
-      Risk.countDocuments({ status: 'Under Review' }),
-      Risk.countDocuments({ status: 'In Progress' }),
-      Risk.countDocuments({ status: 'Resolved' }),
-      Risk.countDocuments({ level: 'Critical' }),
-      Risk.countDocuments({ level: 'High' }),
-      Risk.countDocuments({ level: 'Medium' }),
-      Risk.countDocuments({ level: 'Low' }),
+    const buckets = await Risk.aggregate([
+      { $group: { _id: { status: '$status', level: '$level' }, count: { $sum: 1 } } },
     ]);
+    const statuses = new Map();
+    const levels = new Map();
+    let total = 0;
+    for (const { _id, count } of buckets) {
+      total += count;
+      statuses.set(_id.status, (statuses.get(_id.status) || 0) + count);
+      levels.set(_id.level, (levels.get(_id.level) || 0) + count);
+    }
+    const statusCount = name => statuses.get(name) || 0;
+    const levelCount = name => levels.get(name) || 0;
 
     res.json({
       total,
-      status: { open, underReview, inProgress, resolved },
-      level: { critical, high, medium, low },
+      status: { open: statusCount('Open'), underReview: statusCount('Under Review'),
+        inProgress: statusCount('In Progress'), resolved: statusCount('Resolved') },
+      level: { critical: levelCount('Critical'), high: levelCount('High'),
+        medium: levelCount('Medium'), low: levelCount('Low') },
     });
   } catch (error) {
     console.error('Summary error:', error.message);
@@ -237,43 +226,18 @@ router.put('/:id', validateRisk, async (req, res) => {
       return res.status(403).json({ message: 'Not authorized to update this risk.' });
     }
 
-    const { 
-      title, description, category, likelihood, impact,
-      affectedUsers, financialImpact, regulatoryImpact, detectionDifficulty, previousIncidents
-    } = req.body;
+    const { version } = req.body;
+    if (version !== undefined && (!Number.isSafeInteger(version) || version < 0)) {
+      return res.status(400).json({ message: 'Invalid risk version.' });
+    }
+    if (version !== undefined && version !== (risk.__v ?? 0)) {
+      return res.status(409).json({ message: 'Risk changed. Refresh and retry.' });
+    }
 
-    if (title !== undefined) risk.title = title;
-    if (description !== undefined) risk.description = description;
-    if (category !== undefined) risk.category = category;
-    
-    if (likelihood !== undefined) {
-      if (likelihood < 1 || likelihood > 5) return res.status(400).json({ message: 'Likelihood must be between 1 and 5.' });
-      risk.likelihood = likelihood;
-    }
-    if (impact !== undefined) {
-      if (impact < 1 || impact > 5) return res.status(400).json({ message: 'Impact must be between 1 and 5.' });
-      risk.impact = impact;
-    }
-    
-    if (affectedUsers !== undefined) {
-      if (affectedUsers < 1 || affectedUsers > 5) return res.status(400).json({ message: 'Affected Users must be between 1 and 5.' });
-      risk.affectedUsers = affectedUsers;
-    }
-    if (financialImpact !== undefined) {
-      if (financialImpact < 0 || financialImpact > 5) return res.status(400).json({ message: 'Financial Impact must be between 0 and 5.' });
-      risk.financialImpact = financialImpact;
-    }
-    if (regulatoryImpact !== undefined) {
-      if (regulatoryImpact < 0 || regulatoryImpact > 5) return res.status(400).json({ message: 'Regulatory Impact must be between 0 and 5.' });
-      risk.regulatoryImpact = regulatoryImpact;
-    }
-    if (detectionDifficulty !== undefined) {
-      if (detectionDifficulty < 1 || detectionDifficulty > 5) return res.status(400).json({ message: 'Detection Difficulty must be between 1 and 5.' });
-      risk.detectionDifficulty = detectionDifficulty;
-    }
-    if (previousIncidents !== undefined) {
-      if (previousIncidents < 0) return res.status(400).json({ message: 'Previous Incidents must be >= 0.' });
-      risk.previousIncidents = previousIncidents;
+    const editableFields = ['title', 'description', 'category', 'likelihood', 'impact',
+      'affectedUsers', 'financialImpact', 'regulatoryImpact', 'detectionDifficulty', 'previousIncidents'];
+    for (const field of editableFields) {
+      if (req.body[field] !== undefined) risk[field] = req.body[field];
     }
 
     // Always recalculate score and level after any edit
@@ -469,7 +433,14 @@ router.get('/:id/ml-prediction', requireManager, async (req, res) => {
       }
 
       const data = await response.json();
-      res.json(data);
+      const expectedPriority = data?.prediction === 1 ? 'High Priority' : 'Normal Priority';
+      if (![0, 1].includes(data?.prediction) || data.priority !== expectedPriority ||
+          !Number.isInteger(data.escalationProbability) ||
+          data.escalationProbability < 0 || data.escalationProbability > 100) {
+        return res.status(503).json({ message: 'ML prediction service returned an unexpected response.' });
+      }
+      const { prediction, priority, escalationProbability } = data;
+      res.json({ prediction, priority, escalationProbability });
     } catch (fetchErr) {
       console.error('Python ML service error:', fetchErr.message);
       return res.status(503).json({ message: 'ML prediction service is currently unavailable.' });

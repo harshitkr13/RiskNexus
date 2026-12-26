@@ -21,6 +21,17 @@ class PredictionContract(unittest.TestCase):
         for data in ([], {}, {"category": "Other"}):
             self.assertEqual(self.client.post("/predict", json=data).status_code, 400)
 
+    def test_invalid_feature_values_and_malformed_json(self):
+        for change in ({"category": "Unknown"}, {"category": []}, {"impact": 0},
+                       {"financialImpact": -1}, {"regulatoryImpact": True},
+                       {"likelihood": 1.5}, {"previousIncidents": 2**53}):
+            with self.subTest(change=change):
+                result = self.client.post("/predict", json={**self.row, **change})
+                self.assertEqual(result.status_code, 400)
+        result = self.client.post("/predict", data="{", content_type="application/json")
+        self.assertEqual(result.status_code, 400)
+        self.assertEqual(result.json["message"], "No input data provided.")
+
     def test_prediction_failure(self):
         pipeline = Mock()
         pipeline.predict.side_effect = RuntimeError("internal diagnostic")

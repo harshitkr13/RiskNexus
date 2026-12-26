@@ -9,6 +9,7 @@ async function connectDB() {
   }
   await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
   await require('../models/User').init();
+  await require('../models/Risk').init();
   await require('../middleware/authThrottle').attempts.init();
 }
 
