@@ -7,3 +7,12 @@
 5. Align the product name and check keyboard focus, narrow tables and responsive screenshots. RN-09 and RN-11.
 
 Exit criteria include no regression in employee report/edit, manager assignment/status, assignee visibility, deterministic scoring, ML prediction, and graceful unavailable AI. Run build, lint and regression cases. Use synthetic data for demonstration. Phase 02 can start from this branch. Production release readiness requires the P1 work and verification gates.
+
+## Phase 03 execution
+
+1. Reproduce the zero-impact edit and unknown-route defects against the Phase 02 build.
+2. Complete employee reporting and edit feedback, enforce retry and version checks at the API, then verify authorization and lifecycle behavior.
+3. Verify manager queue filtering, prioritization, assignment and dashboard counts against the same fixtures.
+4. Exercise the real local Flask model and simulated provider error cases. Verify the client and server dependency state, runtime requirement and production build.
+
+Phase 04 can use the Phase 03 journeys as functional fixtures for design verification. Staging checks remain required before any release.

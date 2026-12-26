@@ -30,3 +30,19 @@ Run `npm test` in server/. Supply a local mongod executable on PATH or set MONGO
 - The server lockfile installed cleanly with npm ci. npm audit --omit=dev returned zero. The full server tree retains two moderate development entries.
 - Client ESLint and optimized build passed. The JS and CSS bundles measured 70.58 kB and 4.30 kB gzip. A local WebSocket client/server round trip passed with the upgraded development transport. npm audit reported 40 client entries (9 low, 12 moderate, 19 high, zero critical).
 - Browser registration, sign-in and risk creation passed with synthetic data. Across 42 route visits the browser recorded no uncaught errors. Anonymous manager access redirected to login. The unknown route still rendered blank (RN-05). The local API matched all 12 expected HTTP statuses, including scoring-related input rejection, real ML success and graceful unavailable AI. Live Gemini and Render were outside the verification environment.
+
+## Phase 03 local verification
+
+| Check | Result | Evidence |
+|---|---|---|
+| Backend integration | 9/9 subtests passed on both Node 22.22.2 and Node 20.19.0 | Temporary MongoDB 7.0.24. Covered concurrent create retries, mismatched submission keys, stale versions, zero-valued edits, lifecycle counts, ownership, invalid operations and Phase 02 security regressions. |
+| Python | 4/4 passed | Tested the existing model, invalid feature values and JSON, and forced inference failure. |
+| Provider contracts | Passed locally | Real Flask prediction in the local stack. Mock responses exercised feature mapping, malformed and unavailable ML responses, and Gemini success, failure and timeout configuration. |
+| Client install, lint and optimized build | Passed | Clean npm ci, standalone ESLint and CI production build. Gzip output was 72.01 kB JS and 4.30 kB CSS. |
+| Dependency review | Server production 0, client 38 advisories | Non-forced lockfile updates took Express to 4.22.3 and qs to 6.16.3 in the client tooling tree. Remaining client audit counts are 9 low, 10 moderate and 19 high. Treat the npm counts as dependency-tree findings. |
+| Chromium and local HTTP | 42 route visits and 12/12 HTTP status checks passed | 390, 768 and 1440 px. No uncaught page errors or document-wide overflow. Tested registration, sign-in, creation confirmation, zero-value edit, queue sorting and filtering, reassignment, resolution, read-only assignee access, and fallback recovery. A deliberately disabled Gemini returned the expected 503 and showed Retry. No unexpected console or network errors were recorded in the focused edit, manager, assignee and fallback journeys. A separate 390 px rerun delayed one status response and confirmed that both overlapping manager row updates stayed visible. |
+| Runtime and configuration | Local review passed | Backend manifest and three locked database packages declare 20.19.0 minimum. Render blueprint contains frontend SPA rewrite, backend readiness endpoint and matching configured service origins. |
+
+Before Phase 03, the same owner edit with an unchanged zero showed a required-fields error and an unknown route rendered an empty body. Both now work in the production build.
+
+The local exercises used synthetic accounts, an ephemeral signing secret and a disposable database. Render deployment, live Gemini, multi-browser coverage and concurrent-load performance remain unverified.

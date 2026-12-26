@@ -13,3 +13,11 @@
 - Added backend validation, employee-only assignment, idempotent reassignment and conflict handling for concurrent saves.
 - Updated the MongoDB driver through Mongoose 9 and applied compatible existing dependency updates. Added provider deadlines and output validation, local Node/MongoDB regressions and Flask model tests.
 - Verified locally on synthetic data. See TEST_REPORT.md for tooling advisories and integration coverage.
+
+## Phase 03
+
+- Fixed zero-value edits, hid unavailable edit controls, added submission and update confirmation, and restored navigation from unknown routes.
+- Added retry-safe creation and rejection of edits based on stale versions. Grouped dashboard counts in one database aggregation.
+- Added score sorting and per-row feedback to the manager register. The dashboard priority queue now excludes resolved risks.
+- Validated the ML inputs and output, exposed retry actions and clarified the advisory nature of both integrations.
+- Updated compatible client development-server dependencies through the existing lockfile.

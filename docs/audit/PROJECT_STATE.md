@@ -14,3 +14,15 @@ Branch `improvement/phase-01-audit`. Node 20.19+ is required by the updated Mong
 Login permits 40 requests and registration permits 20 requests per client IP per 15-minute fixed window. The store is MongoDB with a TTL index. Missing or unavailable state fails closed. The default uses the network peer address. Set TRUSTED_PROXY_CIDRS only to trusted ingress addresses or CIDRs where forwarding headers are overwritten. Confirm the observed client address on staging before rollout. Multiple users sharing one address share a quota. Duplicate registration returns the same 201 response as initial registration; only one record is created. Existing JWTs retain their expiry, while current membership and role are checked on every protected request.
 
 Risk edits use optimistic concurrency. Clients receiving 409 should reload before retrying. Managers can assign only employees. Assigning the same employee again preserves workflow progress. All four documented statuses remain selectable by a manager. The Gemini call sends the risk title, description and scoring fields to the configured provider on explicit manager request. Configuration and credentials on deployed instances have not been changed.
+
+## Phase 03 workflows
+
+Creation confirms on the new risk detail page. For clients that send Idempotency-Key, the API scopes retries to the reporter and stores the key with the risk. An identical retry returns the existing risk with HTTP 200. A different payload using the same key returns 409. Creation still returns 201. The browser keeps the key for retries of the same form submission while the form is open. Deleting the risk also removes its submission key.
+
+The reporter can edit a risk with zero financial or regulatory impact. The edit form sends the version it loaded. On conflict it asks the reporter to review the current record. Older API clients may omit the version. The detail page shows status, assignee and last update. There is no event log or persisted mitigation plan in the current schema.
+
+Managers can sort the filtered register by score. The dashboard's priority queue covers unresolved high and critical risks. Overall summary totals include resolved risks. The available status values are Open, Under Review, In Progress and Resolved. Managers may move between any of them. Assigning a different employee sets Under Review. Repeating the same assignment preserves the current status.
+
+Flask validates the model's eight input features. Express checks the prediction fields before returning them. Both model estimates and Gemini suggestions are advisory and transient.
+
+The backend manifest and the locked Mongoose, MongoDB driver and BSON versions require Node 20.19.0 or newer. The existing Render blueprint declares SPA fallback, backend readiness and cross-service URLs. Staging still needs runtime, ingress, database index, model startup and live provider checks.
