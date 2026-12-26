@@ -27,6 +27,10 @@ function ManagerRisksPage() {
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [employeeError, setEmployeeError] = useState('');
+  const [rowFeedback, setRowFeedback] = useState({});
+  const [pending, setPending] = useState({});
+  const [sortOrder, setSortOrder] = useState('recent');
 
   // Per-row state for the assign dropdown and status dropdown
   // assignSelections: { [riskId]: selectedUserId }
@@ -70,9 +74,13 @@ function ManagerRisksPage() {
         const risksData = await risksRes.json();
         const empData = await empRes.json();
 
+        if (empRes.status === 403) {
+          navigate('/dashboard');
+          return;
+        }
         if (!risksRes.ok) {
           // If 403, the user is not a manager — redirect to dashboard
-          if (risksRes.status === 403 || empRes.status === 403) {
+          if (risksRes.status === 403) {
             navigate('/dashboard');
             return;
           }
@@ -82,7 +90,11 @@ function ManagerRisksPage() {
         }
 
         setRisks(risksData);
-        setEmployees(empData);
+        if (empRes.ok && Array.isArray(empData)) {
+          setEmployees(empData);
+        } else {
+          setEmployeeError(empData?.message || 'Could not load employees. Refresh to retry.');
+        }
 
         // Pre-fill each row's assign dropdown with the current assignedTo value
         const initialAssign = {};
@@ -104,67 +116,45 @@ function ManagerRisksPage() {
     fetchData();
   }, [navigate]);
 
-  // ── Assign a risk to an employee ────────────────────────────────────────────
-  const handleAssign = async (riskId) => {
-    const token = localStorage.getItem('token');
-    const selectedUserId = assignSelections[riskId];
+  const updateRisk = async (riskId, action) => {
+    if (pending[riskId]) return;
+    const assigning = action === 'assign';
+    const body = assigning
+      ? { assignedTo: assignSelections[riskId] }
+      : { status: statusSelections[riskId] };
+    if (assigning && !body.assignedTo) return;
 
-    if (!selectedUserId) {
-      alert('Please select an employee to assign this risk to.');
-      return;
-    }
+    const feedback = (message, error = false) => {
+      setRowFeedback(prev => ({ ...prev, [riskId]: { message, error } }));
+    };
+    setPending(prev => ({ ...prev, [riskId]: true }));
+    feedback('');
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/risks/${riskId}/assign`, {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_BASE_URL}/api/risks/${riskId}/${action}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({ assignedTo: selectedUserId }),
+        body: JSON.stringify(body),
       });
 
-      const data = await response.json();
-
+      const risk = await response.json();
       if (!response.ok) {
-        alert(data.message || 'Failed to assign risk.');
+        feedback(risk.message || 'Failed to update risk.', true);
         return;
       }
 
-      // Update the risk in local state — status becomes "Under Review"
-      setRisks(risks.map((r) => (r._id === riskId ? data : r)));
-      setStatusSelections((prev) => ({ ...prev, [riskId]: data.status }));
-    } catch (err) {
-      alert('Could not connect to the server.');
-    }
-  };
-
-  // ── Update the status of a risk ─────────────────────────────────────────────
-  const handleStatusUpdate = async (riskId) => {
-    const token = localStorage.getItem('token');
-    const selectedStatus = statusSelections[riskId];
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/risks/${riskId}/status`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({ status: selectedStatus }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        alert(data.message || 'Failed to update status.');
-        return;
-      }
-
-      // Update the risk in local state
-      setRisks(risks.map((r) => (r._id === riskId ? data : r)));
-    } catch (err) {
-      alert('Could not connect to the server.');
+      setRisks(prev => prev.map(row => row._id === riskId ? risk : row));
+      setAssignSelections(prev => ({ ...prev, [riskId]: risk.assignedTo?._id || '' }));
+      setStatusSelections(prev => ({ ...prev, [riskId]: risk.status }));
+      feedback(assigning ? 'Assignment saved.' : 'Status saved.');
+    } catch {
+      feedback('Could not connect to the server.', true);
+    } finally {
+      setPending(prev => ({ ...prev, [riskId]: false }));
     }
   };
 
@@ -186,6 +176,8 @@ function ManagerRisksPage() {
 
     return matchesSearch && matchesCategory && matchesStatus && matchesLevel;
   });
+
+  if (sortOrder === 'score') filteredRisks.sort((a, b) => b.score - a.score);
 
   const handleClearFilters = () => {
     setSearchQuery('');
@@ -224,9 +216,10 @@ function ManagerRisksPage() {
           <h1>Manage Risks</h1>
         </div>
 
-        {error && <p class="manager-error">{error}</p>}
+        {error && <p role="alert" className="manager-error">{error}</p>}
+        {employeeError && <p role="alert" className="manager-error">{employeeError}</p>}
 
-        {risks.length === 0 ? (
+        {error ? null : risks.length === 0 ? (
           <p className="manager-empty">No risks reported yet.</p>
         ) : (
           <>
@@ -278,6 +271,14 @@ function ManagerRisksPage() {
                   {LEVEL_OPTIONS.map((lvl) => (
                     <option key={lvl} value={lvl}>{lvl}</option>
                   ))}
+                </select>
+              </div>
+
+              <div className="filter-group">
+                <select aria-label="Sort risks" className="filter-select" value={sortOrder}
+                  onChange={e => setSortOrder(e.target.value)}>
+                  <option value="recent">Newest first</option>
+                  <option value="score">Highest score first</option>
                 </select>
               </div>
 
@@ -343,6 +344,8 @@ function ManagerRisksPage() {
                         {/* Assign control */}
                         <td className="manager-action-cell">
                           <select
+                            aria-label={`Assignee for ${risk.title}`}
+                            disabled={pending[risk._id] || Boolean(employeeError)}
                             value={assignSelections[risk._id] || ''}
                             onChange={(e) =>
                               setAssignSelections((prev) => ({
@@ -360,7 +363,8 @@ function ManagerRisksPage() {
                             ))}
                           </select>
                           <button
-                            onClick={() => handleAssign(risk._id)}
+                            onClick={() => updateRisk(risk._id, 'assign')}
+                            disabled={pending[risk._id] || !assignSelections[risk._id] || Boolean(employeeError)}
                             className="btn-assign"
                           >
                             Assign
@@ -370,6 +374,8 @@ function ManagerRisksPage() {
                         {/* Status update control */}
                         <td className="manager-action-cell">
                           <select
+                            aria-label={`Status for ${risk.title}`}
+                            disabled={pending[risk._id]}
                             value={statusSelections[risk._id] || risk.status}
                             onChange={(e) =>
                               setStatusSelections((prev) => ({
@@ -384,11 +390,17 @@ function ManagerRisksPage() {
                             ))}
                           </select>
                           <button
-                            onClick={() => handleStatusUpdate(risk._id)}
+                            onClick={() => updateRisk(risk._id, 'status')}
+                            disabled={pending[risk._id] || statusSelections[risk._id] === risk.status}
                             className="btn-status"
                           >
                             Update
                           </button>
+                          {rowFeedback[risk._id]?.message && (
+                            <p role={rowFeedback[risk._id].error ? 'alert' : 'status'}>
+                              {rowFeedback[risk._id].message}
+                            </p>
+                          )}
                         </td>
                       </tr>
                     ))}

@@ -7,7 +7,7 @@
 //   3. Backend sets createdBy automatically from the token.
 //   4. On success, navigate to /risks to see the new risk in the list.
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import API_BASE_URL from '../config/api';
 import './RiskFormPage.css';
@@ -57,19 +57,41 @@ function NewRiskPage() {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
+  const submission = useRef(null);
+  const pending = useRef(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (pending.current) return;
     setError('');
 
     // Simple frontend validation
-    if (!title || !description || !category || !likelihood || !impact || 
-        !affectedUsers || !financialImpact || !regulatoryImpact || 
+    if (!title.trim() || !description.trim() || !category || !likelihood || !impact ||
+        !affectedUsers || financialImpact === '' || regulatoryImpact === '' ||
         !detectionDifficulty || previousIncidents === '') {
       setError('Please fill in all fields, including the ML assessment fields.');
       return;
     }
 
+    const body = JSON.stringify({
+      title,
+      description,
+      category,
+      likelihood: Number(likelihood), // convert string from select to number
+      impact: Number(impact),
+      affectedUsers: Number(affectedUsers),
+      financialImpact: Number(financialImpact),
+      regulatoryImpact: Number(regulatoryImpact),
+      detectionDifficulty: Number(detectionDifficulty),
+      previousIncidents: Number(previousIncidents),
+      // Do NOT send createdBy — the backend sets it from the JWT token
+    });
+    if (submission.current?.body !== body) {
+      const words = window.crypto.getRandomValues(new Uint32Array(4));
+      const key = Array.from(words, word => word.toString(16).padStart(8, '0')).join('');
+      submission.current = { body, key };
+    }
+    pending.current = true;
     setLoading(true);
     const token = localStorage.getItem('token');
 
@@ -78,35 +100,24 @@ function NewRiskPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Idempotency-Key': submission.current.key,
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          title,
-          description,
-          category,
-          likelihood: Number(likelihood), // convert string from select to number
-          impact: Number(impact),
-          affectedUsers: Number(affectedUsers),
-          financialImpact: Number(financialImpact),
-          regulatoryImpact: Number(regulatoryImpact),
-          detectionDifficulty: Number(detectionDifficulty),
-          previousIncidents: Number(previousIncidents),
-          // Do NOT send createdBy — the backend sets it from the JWT token
-        }),
+        body,
       });
 
       const data = await response.json();
 
       if (!response.ok) {
         setError(data.message || 'Failed to create risk.');
-        setLoading(false);
         return;
       }
 
-      // Risk created — go to My Risks list
-      navigate('/risks');
+      navigate(`/risks/${data._id}`, { state: { notice: 'Risk submitted.' } });
     } catch (err) {
       setError('Could not connect to the server.');
+    } finally {
+      pending.current = false;
       setLoading(false);
     }
   };
@@ -119,7 +130,7 @@ function NewRiskPage() {
           <Link to="/risks" className="back-link">← Back to My Risks</Link>
         </div>
 
-        {error && <p className="risk-form-error">{error}</p>}
+        {error && <p role="alert" className="risk-form-error">{error}</p>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">

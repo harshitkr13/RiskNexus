@@ -15,7 +15,7 @@
 //   /manager/risks        → ManagerRisksPage     (protected — manager only)
 
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Link, useParams } from 'react-router-dom';
 
 import HomePage from './pages/HomePage';
 import RegisterPage from './pages/RegisterPage';
@@ -68,6 +68,24 @@ function ManagerRoute({ children }) {
   return children;
 }
 
+function RiskRoute({ Page }) {
+  const { id } = useParams();
+  return <Page key={id} />;
+}
+
+function NotFound() {
+  const signedIn = localStorage.getItem('token');
+  return (
+    <main className="risk-form-container">
+      <div className="risk-form-card">
+        <h1>Page not found</h1>
+        <p>Check the address or return to {signedIn ? 'your dashboard' : 'the home page'}.</p>
+        <Link to={signedIn ? '/dashboard' : '/'}>{signedIn ? 'Dashboard' : 'Home'}</Link>
+      </div>
+    </main>
+  );
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -79,16 +97,17 @@ function App() {
 
         {/* Protected routes — any authenticated user */}
         <Route path="/dashboard" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
-        <Route path="/risks/:id" element={<PrivateRoute><RiskDetailsPage /></PrivateRoute>} />
+        <Route path="/risks/:id" element={<PrivateRoute><RiskRoute Page={RiskDetailsPage} /></PrivateRoute>} />
 
         {/* Protected routes — employees (backend enforces ownership) */}
         <Route path="/risks" element={<PrivateRoute><RisksPage /></PrivateRoute>} />
         <Route path="/risks/new" element={<PrivateRoute><NewRiskPage /></PrivateRoute>} />
-        <Route path="/risks/:id/edit" element={<PrivateRoute><EditRiskPage /></PrivateRoute>} />
+        <Route path="/risks/:id/edit" element={<PrivateRoute><RiskRoute Page={EditRiskPage} /></PrivateRoute>} />
 
         {/* Manager-only routes */}
         <Route path="/manager/dashboard" element={<ManagerRoute><ManagerDashboardPage /></ManagerRoute>} />
         <Route path="/manager/risks" element={<ManagerRoute><ManagerRisksPage /></ManagerRoute>} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );

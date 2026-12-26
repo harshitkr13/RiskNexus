@@ -8,7 +8,7 @@
 //   4. Provide "Edit Risk" and "Back to My Risks" buttons.
 
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import API_BASE_URL from '../config/api';
 import './RiskDetailsPage.css';
 
@@ -30,6 +30,7 @@ function RiskDetailsPage() {
   // useParams() reads the :id from the URL
   const { id } = useParams();
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   useEffect(() => {
     const fetchRisk = async () => {
@@ -78,10 +79,12 @@ function RiskDetailsPage() {
   // Determine if user is a manager based on JWT token
   const token = localStorage.getItem('token');
   let isManager = false;
+  let userId;
   if (token) {
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
+      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
       isManager = payload.role === 'manager';
+      userId = payload.id;
     } catch (e) {
       // ignore
     }
@@ -185,7 +188,7 @@ function RiskDetailsPage() {
     return (
       <div className="details-container">
         <p className="details-error">{error}</p>
-        <Link to="/risks">← Back to My Risks</Link>
+        <Link to={isManager ? "/manager/risks" : "/risks"}>Back to risks</Link>
       </div>
     );
   }
@@ -193,11 +196,13 @@ function RiskDetailsPage() {
   return (
     <div className="details-container">
       <div className="details-card">
+        {state?.notice && <p role="status">{state.notice}</p>}
         {/* Header */}
         <div className="details-header">
           <div>
             <h1>{risk.title}</h1>
             <span className="details-reported-date">Reported on {formatDate(risk.createdAt)}</span>
+            {risk.updatedAt && <p className="details-reported-date">Last updated {formatDate(risk.updatedAt)}</p>}
           </div>
           <span className={`status-badge status-${risk.status ? risk.status.toLowerCase().replace(' ', '-') : 'open'}`}>
             {risk.status}
@@ -316,25 +321,25 @@ function RiskDetailsPage() {
           <div className="details-section section-ml">
             <div className="section-header">
               <h2 className="section-title">ML Risk Assessment</h2>
-              <span className="badge-tag tag-ml">Machine Learning assessment</span>
+              <span className="badge-tag tag-ml">Model estimate</span>
             </div>
             <p className="section-note">
-              Uses the trained Decision Tree model to estimate escalation probability.
+              Estimates escalation probability. The estimate is advisory and does not change the saved risk score or status.
             </p>
             
-            {!mlPrediction && !mlLoading && !mlError && (
+            {!mlPrediction && !mlLoading && (
               <button 
                 onClick={handleGenerateMLAssessment} 
                 className="btn-assessment btn-ml"
               >
-                Generate ML Assessment
+                {mlError ? "Retry ML Assessment" : "Generate ML Assessment"}
               </button>
             )}
 
-            {mlLoading && !mlRetrying && <p className="assessment-loading ml-text">Generating ML assessment...</p>}
-            {mlLoading && mlRetrying && <p className="assessment-loading ml-text">ML service is waking up. Retrying automatically...</p>}
+            {mlLoading && !mlRetrying && <p role="status" className="assessment-loading ml-text">Generating ML assessment...</p>}
+            {mlLoading && mlRetrying && <p role="status" className="assessment-loading ml-text">ML service is waking up. Retrying automatically...</p>}
             
-            {mlError && <p className="assessment-error">{mlError}</p>}
+            {mlError && <p role="alert" className="assessment-error">{mlError}</p>}
 
             {mlPrediction && (
               <div className="assessment-result-card">
@@ -361,21 +366,21 @@ function RiskDetailsPage() {
               <span className="badge-tag tag-ai">Generative AI assessment</span>
             </div>
             <p className="section-note">
-              Provides an advisory summary, potential impact, and mitigation suggestions. (Advisory only)
+              Provides advisory mitigation suggestions for this session. Suggestions do not change the saved risk assessment.
             </p>
 
-            {!aiAssessment && !aiLoading && !aiError && (
+            {!aiAssessment && !aiLoading && (
               <button
                 onClick={handleGenerateAIAssessment}
                 className="btn-assessment btn-ai"
               >
-                Generate AI Assessment
+                {aiError ? "Retry AI Assessment" : "Generate AI Assessment"}
               </button>
             )}
 
-            {aiLoading && <p className="assessment-loading ai-text">Generating AI assessment...</p>}
+            {aiLoading && <p role="status" className="assessment-loading ai-text">Generating AI assessment...</p>}
 
-            {aiError && <p className="assessment-error">{aiError}</p>}
+            {aiError && <p role="alert" className="assessment-error">{aiError}</p>}
 
             {aiAssessment && (
               <div className="assessment-result-card">
@@ -402,14 +407,14 @@ function RiskDetailsPage() {
 
         {/* Actions */}
         <div className="details-actions">
-          <button
+          {userId && userId === risk.createdBy?._id && <button
             onClick={() => navigate(`/risks/${risk._id}/edit`)}
             className="btn-primary"
           >
             Edit Risk
-          </button>
-          <Link to="/risks" className="btn-secondary">
-            Back to My Risks
+          </button>}
+          <Link to={isManager ? "/manager/risks" : "/risks"} className="btn-secondary">
+            {isManager ? "Back to Risk Register" : "Back to My Risks"}
           </Link>
         </div>
       </div>

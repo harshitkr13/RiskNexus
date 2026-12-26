@@ -106,9 +106,9 @@ function ManagerDashboardPage() {
       day: 'numeric',
     });
 
-  // Feature 1: High Priority Risks (Critical or High, sorted by score desc, top 5)
+  // Show up to five unresolved risks that need the most attention.
   const highPriorityRisks = [...allRisks]
-    .filter((r) => r.level === 'Critical' || r.level === 'High')
+    .filter(r => r.status !== 'Resolved' && (r.level === 'Critical' || r.level === 'High'))
     .sort((a, b) => b.score - a.score)
     .slice(0, 5);
 
@@ -238,10 +238,10 @@ function ManagerDashboardPage() {
 
         {/* ── 3. High Priority Risks (Feature 1) ─────────────────────── */}
         <section className="mgr-dashboard-section">
-          <h2 className="mgr-section-title">High Priority Risks</h2>
+          <h2 className="mgr-section-title">Unresolved High Priority Risks</h2>
 
           {highPriorityRisks.length === 0 ? (
-            <p className="mgr-empty">No high priority risks currently reported.</p>
+            <p className="mgr-empty">No unresolved high priority risks.</p>
           ) : (
             <div className="mgr-recent-table-wrapper">
               <table className="mgr-recent-table">

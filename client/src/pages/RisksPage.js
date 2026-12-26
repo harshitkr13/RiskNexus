@@ -43,8 +43,8 @@ function RisksPage() {
         const userData = await userRes.json();
         const risksData = await risksRes.json();
 
-        if (!risksRes.ok) {
-          setError(risksData.message || 'Failed to fetch risks.');
+        if (!userRes.ok || !risksRes.ok) {
+          setError((!userRes.ok ? userData.message : risksData.message) || 'Failed to fetch risks.');
           setLoading(false);
           return;
         }
@@ -82,7 +82,7 @@ function RisksPage() {
         return;
       }
 
-      setRisks(risks.filter((risk) => risk._id !== riskId));
+      setRisks(prev => prev.filter(risk => risk._id !== riskId));
     } catch (err) {
       alert('Could not connect to the server.');
     }

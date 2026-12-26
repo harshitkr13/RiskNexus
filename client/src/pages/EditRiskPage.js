@@ -56,6 +56,8 @@ function EditRiskPage() {
   const [loadingData, setLoadingData] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [loadedRisk, setLoadedRisk] = useState(null);
+  const [conflict, setConflict] = useState(false);
 
   const { id } = useParams();
   const navigate = useNavigate();
@@ -86,16 +88,23 @@ function EditRiskPage() {
           return;
         }
 
+        const session = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+        if (data.createdBy?._id !== session.id) {
+          setError('Only the reporter can edit this risk.');
+          setLoadingData(false);
+          return;
+        }
+        setLoadedRisk(data);
         setTitle(data.title);
         setDescription(data.description);
         setCategory(data.category);
         setLikelihood(data.likelihood);
         setImpact(data.impact);
-        setAffectedUsers(data.affectedUsers !== undefined ? data.affectedUsers : '');
-        setFinancialImpact(data.financialImpact !== undefined ? data.financialImpact : '');
-        setRegulatoryImpact(data.regulatoryImpact !== undefined ? data.regulatoryImpact : '');
-        setDetectionDifficulty(data.detectionDifficulty !== undefined ? data.detectionDifficulty : '');
-        setPreviousIncidents(data.previousIncidents !== undefined ? data.previousIncidents : '');
+        setAffectedUsers(data.affectedUsers ?? '');
+        setFinancialImpact(data.financialImpact ?? '');
+        setRegulatoryImpact(data.regulatoryImpact ?? '');
+        setDetectionDifficulty(data.detectionDifficulty ?? '');
+        setPreviousIncidents(data.previousIncidents ?? '');
         setLoadingData(false);
       } catch (err) {
         setError('Could not connect to the server.');
@@ -108,10 +117,11 @@ function EditRiskPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving || conflict || !loadedRisk) return;
     setError('');
 
-    if (!title || !description || !category || !likelihood || !impact || 
-        !affectedUsers || !financialImpact || !regulatoryImpact || 
+    if (!title.trim() || !description.trim() || !category || !likelihood || !impact ||
+        !affectedUsers || financialImpact === '' || regulatoryImpact === '' ||
         !detectionDifficulty || previousIncidents === '') {
       setError('Please fill in all fields, including the ML assessment fields.');
       return;
@@ -138,7 +148,7 @@ function EditRiskPage() {
           regulatoryImpact: Number(regulatoryImpact),
           detectionDifficulty: Number(detectionDifficulty),
           previousIncidents: Number(previousIncidents),
-          // Do NOT send status or createdBy
+          version: loadedRisk.__v,
         }),
       });
 
@@ -146,12 +156,13 @@ function EditRiskPage() {
 
       if (!response.ok) {
         setError(data.message || 'Failed to update risk.');
+        setConflict(response.status === 409);
         setSaving(false);
         return;
       }
 
       // Navigate to the detail page of the updated risk
-      navigate(`/risks/${id}`);
+      navigate(`/risks/${id}`, { state: { notice: 'Risk updated.' } });
     } catch (err) {
       setError('Could not connect to the server.');
       setSaving(false);
@@ -170,9 +181,10 @@ function EditRiskPage() {
           <Link to={`/risks/${id}`} className="back-link">← Back to Details</Link>
         </div>
 
-        {error && <p className="risk-form-error">{error}</p>}
+        {error && <p role="alert" className="risk-form-error">{error}</p>}
 
-        <form onSubmit={handleSubmit}>
+        {conflict && <p><Link to={`/risks/${id}`}>Review the latest risk before editing again</Link></p>}
+        {loadedRisk && <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="title">Title</label>
             <input
@@ -334,10 +346,10 @@ function EditRiskPage() {
             <p className="form-info-note">Number of similar incidents previously observed.</p>
           </div>
 
-          <button type="submit" className="btn-submit" disabled={saving}>
+          <button type="submit" className="btn-submit" disabled={saving || conflict}>
             {saving ? 'Saving...' : 'Update Risk'}
           </button>
-        </form>
+        </form>}
       </div>
     </div>
   );
