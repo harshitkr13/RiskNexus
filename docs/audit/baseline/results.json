@@ -1,0 +1,450 @@
+{
+  "checks": [
+    {
+      "label": "anonymous API",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "label": "employee manager summary",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "label": "owner reads risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "manager reads risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "employee edits own risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "manager assigns employee",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "assignee reads risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "manager sets status",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "ML",
+      "status": 200,
+      "expected": 200,
+      "prediction": 0
+    },
+    {
+      "label": "AI disabled",
+      "status": 503,
+      "expected": 503
+    },
+    {
+      "label": "invalid category update",
+      "status": 500,
+      "expected": 400
+    },
+    {
+      "label": "browser registration, login and risk creation",
+      "result": "pass",
+      "firstLoginTab": "email"
+    },
+    {
+      "label": "owner deletes risk",
+      "status": 200,
+      "expected": 200
+    }
+  ],
+  "metrics": [
+    {
+      "name": "home",
+      "viewport": 390,
+      "route": "/",
+      "heading": "Enterprise Risk Management,\nSimplified.",
+      "length": 650,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "login",
+      "viewport": 390,
+      "route": "/login",
+      "heading": "RiskFlow",
+      "length": 68,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "register",
+      "viewport": 390,
+      "route": "/register",
+      "heading": "RiskFlow",
+      "length": 84,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "anonymous-manager",
+      "viewport": 390,
+      "route": "/login",
+      "heading": "RiskFlow",
+      "length": 68,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "unknown",
+      "viewport": 390,
+      "route": "/phase01-missing",
+      "heading": "",
+      "length": 0,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "employee-dashboard",
+      "viewport": 390,
+      "route": "/dashboard",
+      "heading": "Welcome, employee",
+      "length": 119,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "employee-list",
+      "viewport": 390,
+      "route": "/risks",
+      "heading": "My Risks",
+      "length": 232,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "new-risk",
+      "viewport": 390,
+      "route": "/risks/new",
+      "heading": "Report New Risk",
+      "length": 1062,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "employee-detail",
+      "viewport": 390,
+      "route": "/risks/6b2f217ffe089e8c62cdcf2a",
+      "heading": "Audit baseline supplier delay",
+      "length": 518,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "edit-risk",
+      "viewport": 390,
+      "route": "/risks/6b2f217ffe089e8c62cdcf2a/edit",
+      "heading": "Edit Risk",
+      "length": 987,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "assignee-detail",
+      "viewport": 390,
+      "route": "/risks/6b2f217ffe089e8c62cdcf2a",
+      "heading": "Audit baseline supplier delay",
+      "length": 518,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "manager-dashboard",
+      "viewport": 390,
+      "route": "/manager/dashboard",
+      "heading": "Risk Management Dashboard",
+      "length": 719,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "manager-list",
+      "viewport": 390,
+      "route": "/manager/risks",
+      "heading": "Manage Risks",
+      "length": 702,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "manager-detail",
+      "viewport": 390,
+      "route": "/risks/6b2f217ffe089e8c62cdcf2a",
+      "heading": "Audit baseline supplier delay",
+      "length": 824,
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "home",
+      "viewport": 768,
+      "route": "/",
+      "heading": "Enterprise Risk Management,\nSimplified.",
+      "length": 650,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "login",
+      "viewport": 768,
+      "route": "/login",
+      "heading": "RiskFlow",
+      "length": 68,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "register",
+      "viewport": 768,
+      "route": "/register",
+      "heading": "RiskFlow",
+      "length": 84,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "anonymous-manager",
+      "viewport": 768,
+      "route": "/login",
+      "heading": "RiskFlow",
+      "length": 68,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "unknown",
+      "viewport": 768,
+      "route": "/phase01-missing",
+      "heading": "",
+      "length": 0,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "employee-dashboard",
+      "viewport": 768,
+      "route": "/dashboard",
+      "heading": "Welcome, employee",
+      "length": 119,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "employee-list",
+      "viewport": 768,
+      "route": "/risks",
+      "heading": "My Risks",
+      "length": 232,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "new-risk",
+      "viewport": 768,
+      "route": "/risks/new",
+      "heading": "Report New Risk",
+      "length": 1062,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "employee-detail",
+      "viewport": 768,
+      "route": "/risks/6b2f217ffe089e8c62cdcf2a",
+      "heading": "Audit baseline supplier delay",
+      "length": 518,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "edit-risk",
+      "viewport": 768,
+      "route": "/risks/6b2f217ffe089e8c62cdcf2a/edit",
+      "heading": "Edit Risk",
+      "length": 987,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "assignee-detail",
+      "viewport": 768,
+      "route": "/risks/6b2f217ffe089e8c62cdcf2a",
+      "heading": "Audit baseline supplier delay",
+      "length": 518,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "manager-dashboard",
+      "viewport": 768,
+      "route": "/manager/dashboard",
+      "heading": "Risk Management Dashboard",
+      "length": 719,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "manager-list",
+      "viewport": 768,
+      "route": "/manager/risks",
+      "heading": "Manage Risks",
+      "length": 702,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "manager-detail",
+      "viewport": 768,
+      "route": "/risks/6b2f217ffe089e8c62cdcf2a",
+      "heading": "Audit baseline supplier delay",
+      "length": 824,
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "home",
+      "viewport": 1440,
+      "route": "/",
+      "heading": "Enterprise Risk Management,\nSimplified.",
+      "length": 650,
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "login",
+      "viewport": 1440,
+      "route": "/login",
+      "heading": "RiskFlow",
+      "length": 68,
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "register",
+      "viewport": 1440,
+      "route": "/register",
+      "heading": "RiskFlow",
+      "length": 84,
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "anonymous-manager",
+      "viewport": 1440,
+      "route": "/login",
+      "heading": "RiskFlow",
+      "length": 68,
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "unknown",
+      "viewport": 1440,
+      "route": "/phase01-missing",
+      "heading": "",
+      "length": 0,
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "employee-dashboard",
+      "viewport": 1440,
+      "route": "/dashboard",
+      "heading": "Welcome, employee",
+      "length": 119,
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "employee-list",
+      "viewport": 1440,
+      "route": "/risks",
+      "heading": "My Risks",
+      "length": 232,
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "new-risk",
+      "viewport": 1440,
+      "route": "/risks/new",
+      "heading": "Report New Risk",
+      "length": 1062,
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "employee-detail",
+      "viewport": 1440,
+      "route": "/risks/6b2f217ffe089e8c62cdcf2a",
+      "heading": "Audit baseline supplier delay",
+      "length": 518,
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "edit-risk",
+      "viewport": 1440,
+      "route": "/risks/6b2f217ffe089e8c62cdcf2a/edit",
+      "heading": "Edit Risk",
+      "length": 987,
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "assignee-detail",
+      "viewport": 1440,
+      "route": "/risks/6b2f217ffe089e8c62cdcf2a",
+      "heading": "Audit baseline supplier delay",
+      "length": 518,
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "manager-dashboard",
+      "viewport": 1440,
+      "route": "/manager/dashboard",
+      "heading": "Risk Management Dashboard",
+      "length": 719,
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "manager-list",
+      "viewport": 1440,
+      "route": "/manager/risks",
+      "heading": "Manage Risks",
+      "length": 702,
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "manager-detail",
+      "viewport": 1440,
+      "route": "/risks/6b2f217ffe089e8c62cdcf2a",
+      "heading": "Audit baseline supplier delay",
+      "length": 824,
+      "width": 1440,
+      "errors": []
+    }
+  ]
+}

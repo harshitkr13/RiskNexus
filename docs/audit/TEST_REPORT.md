@@ -1,0 +1,22 @@
+# Test report
+
+Baseline `950e9c3`. Windows, Node 22.22.2, npm 10.9.7 and Python 3.12.4. Existing Node and Python dependencies were used. The test environment used MongoDB 7.0.24 with a temporary database and local Flask. The build was served with SPA fallback. No production accounts or data were used.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Frontend production build | Passed | `npm --prefix client run build` in PowerShell with CI set via environment. 69.98 kB gzip JS and 4.30 kB gzip CSS. |
+| Frontend ESLint | Passed | From `client/`, `node node_modules/eslint/bin/eslint.js --no-eslintrc --config node_modules/eslint-config-react-app/index.js src --ext .js`. |
+| Frontend Jest baseline | No tests found | From `client/`, CRA test with `--watchAll=false --runInBand` exited 1. |
+| Backend/ML static checks | Passed | Tracked server JS parsed with `node --check`. ML Python modules parsed with `ast.parse`. Server has no lint or test script. |
+| Local HTTP baseline | 11/12 matched | Anonymous and role guards, employee edit, manager assignment/status, assignee visibility, delete, ML and disabled AI passed. Invalid category returned 500. |
+| Registration, login and create in Chromium | Passed | Used actual forms and a local account. First Tab after loading sign-in focused email. |
+| Responsive route matrix | 42 visits | 14 cases at 390, 768 and 1440 px. Covered all defined pages, anonymous manager redirect, assignee detail and unknown path. No uncaught page errors or document-wide overflow. Unknown path blank at all sizes. Manager table content is clipped at the right edge of its inner scroll region at 390 px. |
+| Dependency advisories | Findings | `npm audit --json` reported 58 client entries and 9 server entries. Server `npm audit --omit=dev --json` reported 6 entries including 3 critical. Client count includes build tooling. |
+| Git whitespace | Passed | `git diff --check` produced no output. |
+| Live Gemini, Render, high-load DB, additional browsers and full accessibility audit | Not tested | Local AI credential was deliberately empty. Provider success and production operation remain separate checks. |
+
+Prior runs encountered ML startup timing and a browser executable version mismatch. The completed run waited for Flask readiness and used the installed Chromium binary. Local test services were shut down after capture.
+
+[Machine-readable API/browser outcomes](baseline/results.json) · [Home desktop](baseline/home-1440.png) · [Manager dashboard mobile](baseline/manager-dashboard-390.png) · [Employee risk list mobile](baseline/employee-list-390.png) · [Unknown page](baseline/unknown-390.png).
+
+The pre-existing screenshots in the adjacent RiskNexus-Audit-Phase01 folder are historical. These linked captures came from the fresh isolated run.
