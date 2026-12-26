@@ -536,7 +536,7 @@ Provide exactly 3 to 5 mitigation suggestions. Each suggestion should be a clear
 
     try {
       const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-      const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
+      const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' }, { timeout: 30000 });
 
       const result = await model.generateContent(prompt);
       const responseText = result.response.text();
@@ -551,14 +551,18 @@ Provide exactly 3 to 5 mitigation suggestions. Each suggestion should be a clear
       const aiResponse = JSON.parse(cleanText);
 
       // Validate the response structure
-      if (!aiResponse.summary || !aiResponse.potentialImpact || !Array.isArray(aiResponse.mitigation)) {
+      const validText = value => typeof value === 'string' && value.trim().length > 0 && value.length <= 4000;
+      if (!validText(aiResponse?.summary) || !validText(aiResponse?.potentialImpact) ||
+          !Array.isArray(aiResponse.mitigation) || aiResponse.mitigation.length < 3 ||
+          aiResponse.mitigation.length > 5 || !aiResponse.mitigation.every(validText)) {
         return res.status(503).json({ message: 'AI returned an unexpected response format.' });
       }
 
-      res.json(aiResponse);
+      const { summary, potentialImpact, mitigation } = aiResponse;
+      res.json({ summary, potentialImpact, mitigation });
 
-    } catch (aiError) {
-      console.error('Gemini AI error:', aiError.message);
+    } catch {
+      console.error('Gemini assessment failed');
       return res.status(503).json({ message: 'AI assessment is currently unavailable.' });
     }
 

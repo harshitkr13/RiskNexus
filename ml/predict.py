@@ -20,7 +20,7 @@ def predict():
         return jsonify({"message": "ML model is not loaded properly."}), 500
 
     data = request.json
-    if not data:
+    if not isinstance(data, dict) or not data:
         return jsonify({"message": "No input data provided."}), 400
 
     # The pipeline expects a DataFrame with these columns:
@@ -56,9 +56,9 @@ def predict():
         
         return jsonify(result)
         
-    except Exception as e:
-        print(f"Prediction error: {e}")
-        return jsonify({"message": f"Error generating prediction: {str(e)}"}), 500
+    except Exception:
+        app.logger.error("Prediction failed")
+        return jsonify({"message": "Prediction temporarily unavailable."}), 500
 
 if __name__ == '__main__':
     # Bind to host-assigned PORT in production, defaulting to 5001 locally

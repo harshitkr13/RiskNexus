@@ -114,6 +114,29 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
     assert.equal((await api('DELETE',route,owner.token)).status,200);
     assert.equal((await api('GET',route,owner.token)).status,404);
   });
+  await t.test('AI assessment response and timeout contract', async sub => {
+    const { GoogleGenerativeAI } = require('@google/generative-ai');
+    const valid = { summary:'Summary', potentialImpact:'Impact', mitigation:['One','Two','Three'] };
+    let output = JSON.stringify({...valid, unexpected:'private'});
+    let configuredTimeout;
+    sub.mock.method(GoogleGenerativeAI.prototype,'getGenerativeModel',(_params, options) => {
+      configuredTimeout = options.timeout;
+      return { async generateContent() {
+        if (output instanceof Error) throw output;
+        return {response:{text:()=>output}};
+      }};
+    });
+    process.env.GEMINI_API_KEY = 'isolated-test-double';
+    sub.after(()=>{process.env.GEMINI_API_KEY='';});
+    const {body:risk} = await api('POST','/risks',owner.token,seed);
+    const endpoint='/risks/'+risk._id+'/ai-assessment';
+    assert.equal((await api('POST',endpoint,owner.token,{})).status,403);
+    assert.deepEqual((await api('POST',endpoint,manager.token,{})).body,valid);
+    assert.equal(configuredTimeout,30000);
+    for (output of ['broken',JSON.stringify({...valid,mitigation:[1,2,3]}),new Error('provider timeout')]) {
+      assert.equal((await api('POST',endpoint,manager.token,{})).status,503);
+    }
+  });
   await t.test('JWT expiry, demotion and removed users', async () => {
     const users='/users/employees';
     assert.equal((await api('GET',users,manager.token)).status,200);
