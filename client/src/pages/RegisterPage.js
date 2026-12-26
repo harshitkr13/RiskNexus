@@ -47,14 +47,14 @@ function RegisterPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        // The server returned an error (e.g. email already exists)
+        // The server rejected the registration details.
         setError(data.message || 'Registration failed.');
         setLoading(false);
         return;
       }
 
       // Registration was successful — redirect to the login page
-      navigate('/login');
+      navigate('/login', { state: { notice: data.message } });
     } catch (err) {
       // Network error (server is not running, etc.)
       setError('Could not connect to the server. Is it running?');
@@ -63,19 +63,21 @@ function RegisterPage() {
   };
 
   return (
-    <div className="auth-container">
+    <main className="auth-container">
       <div className="auth-card">
-        <h1 className="auth-title">RiskFlow</h1>
-        <h2 className="auth-subtitle">Create Account</h2>
+        <div className="auth-brand"><span className="wordmark"><span aria-hidden="true" />RiskNexus</span></div>
+        <h1 className="auth-title">Create an account</h1>
+        <p className="auth-description">Create an employee account to start reporting risks.</p>
 
         {/* Show error message if any */}
-        {error && <p className="auth-error">{error}</p>}
+        {error && <p role="alert" className="auth-error">{error}</p>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="name">Name</label>
             <input
               id="name"
+              autoComplete="name"
               type="text"
               placeholder="Your full name"
               value={name}
@@ -88,6 +90,7 @@ function RegisterPage() {
             <label htmlFor="email">Email</label>
             <input
               id="email"
+              autoComplete="email"
               type="email"
               placeholder="you@example.com"
               value={email}
@@ -100,6 +103,7 @@ function RegisterPage() {
             <label htmlFor="password">Password</label>
             <input
               id="password"
+              autoComplete="new-password"
               type="password"
               placeholder="Enter a password"
               value={password}
@@ -116,8 +120,9 @@ function RegisterPage() {
         <p className="auth-link">
           Already have an account? <Link to="/login">Login</Link>
         </p>
+        <Link to="/" className="auth-home">Back to home</Link>
       </div>
-    </div>
+    </main>
   );
 }
 

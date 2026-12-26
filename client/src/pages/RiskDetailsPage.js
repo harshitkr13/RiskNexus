@@ -16,7 +16,7 @@ function RiskDetailsPage() {
   const [risk, setRisk] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  
+
   // Phase 7C: ML Assessment states
   const [mlPrediction, setMlPrediction] = useState(null);
   const [mlLoading, setMlLoading] = useState(false);
@@ -181,13 +181,13 @@ function RiskDetailsPage() {
   };
 
   if (loading) {
-    return <div className="details-container"><p>Loading risk...</p></div>;
+    return <div className="details-container"><p role="status">Loading risk details…</p></div>;
   }
 
   if (error) {
     return (
       <div className="details-container">
-        <p className="details-error">{error}</p>
+        <p role="alert" className="details-error">{error}</p>
         <Link to={isManager ? "/manager/risks" : "/risks"}>Back to risks</Link>
       </div>
     );
@@ -196,7 +196,7 @@ function RiskDetailsPage() {
   return (
     <div className="details-container">
       <div className="details-card">
-        {state?.notice && <p role="status">{state.notice}</p>}
+        {state?.notice && <p role="status" className="form-success">{state.notice}</p>}
         {/* Header */}
         <div className="details-header">
           <div>
@@ -238,7 +238,7 @@ function RiskDetailsPage() {
         <div className="details-section section-rule-based">
           <div className="section-header">
             <h2 className="section-title">Rule-Based Risk Evaluation</h2>
-            <span className="badge-tag tag-rule">Rule-based assessment</span>
+
           </div>
           <p className="section-note">
             Risk score is calculated using Likelihood × Impact.
@@ -321,16 +321,16 @@ function RiskDetailsPage() {
           <div className="details-section section-ml">
             <div className="section-header">
               <h2 className="section-title">ML Risk Assessment</h2>
-              <span className="badge-tag tag-ml">Model estimate</span>
+
             </div>
             <p className="section-note">
               Estimates escalation probability. The estimate is advisory and does not change the saved risk score or status.
             </p>
-            
+
             {!mlPrediction && !mlLoading && (
-              <button 
-                onClick={handleGenerateMLAssessment} 
-                className="btn-assessment btn-ml"
+              <button
+                onClick={handleGenerateMLAssessment}
+                className="btn-assessment btn-secondary"
               >
                 {mlError ? "Retry ML Assessment" : "Generate ML Assessment"}
               </button>
@@ -338,7 +338,7 @@ function RiskDetailsPage() {
 
             {mlLoading && !mlRetrying && <p role="status" className="assessment-loading ml-text">Generating ML assessment...</p>}
             {mlLoading && mlRetrying && <p role="status" className="assessment-loading ml-text">ML service is waking up. Retrying automatically...</p>}
-            
+
             {mlError && <p role="alert" className="assessment-error">{mlError}</p>}
 
             {mlPrediction && (
@@ -363,7 +363,7 @@ function RiskDetailsPage() {
           <div className="details-section section-ai">
             <div className="section-header">
               <h2 className="section-title">AI Risk Assessment</h2>
-              <span className="badge-tag tag-ai">Generative AI assessment</span>
+
             </div>
             <p className="section-note">
               Provides advisory mitigation suggestions for this session. Suggestions do not change the saved risk assessment.
@@ -372,7 +372,7 @@ function RiskDetailsPage() {
             {!aiAssessment && !aiLoading && (
               <button
                 onClick={handleGenerateAIAssessment}
-                className="btn-assessment btn-ai"
+                className="btn-assessment btn-secondary"
               >
                 {aiError ? "Retry AI Assessment" : "Generate AI Assessment"}
               </button>

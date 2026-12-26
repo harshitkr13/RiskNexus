@@ -5,7 +5,7 @@
 //          Allows the manager to update the status of any risk.
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import API_BASE_URL from '../config/api';
 import './ManagerRisksPage.css';
 
@@ -46,10 +46,6 @@ function ManagerRisksPage() {
 
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    navigate('/');
-  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -127,7 +123,7 @@ function ManagerRisksPage() {
     const feedback = (message, error = false) => {
       setRowFeedback(prev => ({ ...prev, [riskId]: { message, error } }));
     };
-    setPending(prev => ({ ...prev, [riskId]: true }));
+    setPending(prev => ({ ...prev, [riskId]: action }));
     feedback('');
 
     try {
@@ -187,33 +183,15 @@ function ManagerRisksPage() {
   };
 
   if (loading) {
-    return <div className="manager-container"><p>Loading risks...</p></div>;
+    return <div className="manager-container"><p role="status">Loading risks…</p></div>;
   }
 
   return (
     <div className="manager-page">
 
-      {/* ── Manager Navbar ──────────────────────────────────────────── */}
-      <nav className="app-nav">
-        <div className="app-nav-logo" onClick={() => navigate('/manager/dashboard')}>
-          RiskFlow
-        </div>
-        <div className="app-nav-links">
-          <button className="app-nav-btn" onClick={() => navigate('/manager/dashboard')}>
-            Dashboard
-          </button>
-          <button className="app-nav-btn active" onClick={() => navigate('/manager/risks')}>
-            Manage Risks
-          </button>
-          <button className="app-nav-btn app-nav-logout" onClick={handleLogout}>
-            Logout
-          </button>
-        </div>
-      </nav>
-
       <div className="manager-container">
         <div className="manager-header">
-          <h1>Manage Risks</h1>
+          <div><h1>Risk register</h1><p>Review reported risks, assign owners, and update status.</p></div>
         </div>
 
         {error && <p role="alert" className="manager-error">{error}</p>}
@@ -226,9 +204,11 @@ function ManagerRisksPage() {
             {/* ── Phase 9.1: Filter Bar ───────────────────────────────────────── */}
             <div className="filter-bar">
               <div className="filter-group filter-search">
+                <label htmlFor="filter-title">Search risks</label>
                 <input
                   type="text"
                   placeholder="Search risks by title..."
+                  id="filter-title"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="filter-input"
@@ -236,7 +216,9 @@ function ManagerRisksPage() {
               </div>
 
               <div className="filter-group">
+                <label htmlFor="filter-category">Category</label>
                 <select
+                  id="filter-category"
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
                   className="filter-select"
@@ -249,7 +231,9 @@ function ManagerRisksPage() {
               </div>
 
               <div className="filter-group">
+                <label htmlFor="filter-status">Status</label>
                 <select
+                  id="filter-status"
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
                   className="filter-select"
@@ -262,12 +246,14 @@ function ManagerRisksPage() {
               </div>
 
               <div className="filter-group">
+                <label htmlFor="filter-severity">Severity</label>
                 <select
+                  id="filter-severity"
                   value={selectedLevel}
                   onChange={(e) => setSelectedLevel(e.target.value)}
                   className="filter-select"
                 >
-                  <option value="">All Levels</option>
+                  <option value="">All severities</option>
                   {LEVEL_OPTIONS.map((lvl) => (
                     <option key={lvl} value={lvl}>{lvl}</option>
                   ))}
@@ -275,7 +261,8 @@ function ManagerRisksPage() {
               </div>
 
               <div className="filter-group">
-                <select aria-label="Sort risks" className="filter-select" value={sortOrder}
+                <label htmlFor="filter-sort">Sort risks</label>
+                <select id="filter-sort" className="filter-select" value={sortOrder}
                   onChange={e => setSortOrder(e.target.value)}>
                   <option value="recent">Newest first</option>
                   <option value="score">Highest score first</option>
@@ -290,7 +277,7 @@ function ManagerRisksPage() {
             </div>
 
             {/* ── Result Counter ────────────────────────────────────────────── */}
-            <div className="filter-results-counter">
+            <div className="filter-results-counter" aria-live="polite">
               Showing {filteredRisks.length} of {risks.length} risks
             </div>
 
@@ -299,50 +286,44 @@ function ManagerRisksPage() {
               <p className="manager-empty">No risks match your current filters.</p>
             ) : (
               <div className="manager-table-wrapper">
-                <table className="manager-table">
+                <table role="table" className="data-table manager-table" aria-label="Organization risk register">
                   <thead>
-                    <tr>
-                      <th>Title</th>
-                      <th>Category</th>
-                      <th>Score</th>
-                      <th>Level</th>
-                      <th>Status</th>
-                      <th>Reported By</th>
-                      <th>Assigned To</th>
-                      <th>Assign</th>
-                      <th>Update Status</th>
+                    <tr role="row">
+                      <th scope="col" role="columnheader">Risk</th>
+                      <th scope="col" role="columnheader">Category</th>
+                      <th scope="col" role="columnheader">Score</th>
+                      <th scope="col" role="columnheader">Severity</th>
+                      <th scope="col" role="columnheader">Status</th>
+                      <th scope="col" role="columnheader">Reporter</th>
+                      <th scope="col" role="columnheader">Assignee</th>
+                      <th scope="col" role="columnheader">Assignment</th>
+                      <th scope="col" role="columnheader">Status update</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredRisks.map((risk) => (
-                      <tr key={risk._id}>
+                      <tr role="row" key={risk._id}>
                         {/* Risk info */}
-                        <td>
-                          <span
-                            className="manager-risk-title"
-                            onClick={() => navigate(`/risks/${risk._id}`)}
-                            title="View details"
-                          >
-                            {risk.title}
-                          </span>
+                        <td role="cell"><span className="cell-label" aria-hidden="true">Risk</span>
+                          <Link className="manager-risk-title" to={`/risks/${risk._id}`}>{risk.title}</Link>
                         </td>
-                        <td>{risk.category}</td>
-                        <td><strong>{risk.score}</strong></td>
-                        <td>
+                        <td role="cell"><span className="cell-label" aria-hidden="true">Category</span>{risk.category}</td>
+                        <td role="cell"><span className="cell-label" aria-hidden="true">Score</span><strong>{risk.score}</strong></td>
+                        <td role="cell"><span className="cell-label" aria-hidden="true">Severity</span>
                           <span className={`level-badge level-${risk.level.toLowerCase()}`}>
                             {risk.level}
                           </span>
                         </td>
-                        <td>
+                        <td role="cell"><span className="cell-label" aria-hidden="true">Status</span>
                           <span className={`status-badge status-${risk.status.toLowerCase().replace(' ', '-')}`}>
                             {risk.status}
                           </span>
                         </td>
-                        <td>{risk.createdBy ? risk.createdBy.name : '—'}</td>
-                        <td>{risk.assignedTo ? risk.assignedTo.name : <em>Unassigned</em>}</td>
+                        <td role="cell"><span className="cell-label" aria-hidden="true">Reporter</span>{risk.createdBy ? risk.createdBy.name : '—'}</td>
+                        <td role="cell"><span className="cell-label" aria-hidden="true">Assignee</span>{risk.assignedTo ? risk.assignedTo.name : <em>Unassigned</em>}</td>
 
                         {/* Assign control */}
-                        <td className="manager-action-cell">
+                        <td role="cell" className="manager-action-cell"><span className="cell-label" aria-hidden="true">Assignment</span>
                           <select
                             aria-label={`Assignee for ${risk.title}`}
                             disabled={pending[risk._id] || Boolean(employeeError)}
@@ -367,12 +348,12 @@ function ManagerRisksPage() {
                             disabled={pending[risk._id] || !assignSelections[risk._id] || Boolean(employeeError)}
                             className="btn-assign"
                           >
-                            Assign
+                            {pending[risk._id] === "assign" ? "Saving…" : "Assign"}
                           </button>
                         </td>
 
                         {/* Status update control */}
-                        <td className="manager-action-cell">
+                        <td role="cell" className="manager-action-cell"><span className="cell-label" aria-hidden="true">Status update</span>
                           <select
                             aria-label={`Status for ${risk.title}`}
                             disabled={pending[risk._id]}
@@ -394,7 +375,7 @@ function ManagerRisksPage() {
                             disabled={pending[risk._id] || statusSelections[risk._id] === risk.status}
                             className="btn-status"
                           >
-                            Update
+                            {pending[risk._id] === "status" ? "Saving…" : "Update"}
                           </button>
                           {rowFeedback[risk._id]?.message && (
                             <p role={rowFeedback[risk._id].error ? 'alert' : 'status'}>

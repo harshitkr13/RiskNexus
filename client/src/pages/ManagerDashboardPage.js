@@ -8,7 +8,7 @@
 //   3. Display stat cards and severity bars using plain CSS
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import API_BASE_URL from '../config/api';
 import './ManagerDashboardPage.css';
 
@@ -21,10 +21,6 @@ function ManagerDashboardPage() {
 
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    navigate('/');
-  };
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -78,7 +74,7 @@ function ManagerDashboardPage() {
   if (loading) {
     return (
       <div className="mgr-dash-page">
-        <p className="mgr-dash-loading">Loading dashboard...</p>
+        <p role="status" className="mgr-dash-loading">Loading dashboard...</p>
       </div>
     );
   }
@@ -86,7 +82,7 @@ function ManagerDashboardPage() {
   if (error) {
     return (
       <div className="mgr-dash-page">
-        <p className="mgr-dash-error">{error}</p>
+        <p role="alert" className="mgr-dash-error">{error}</p>
       </div>
     );
   }
@@ -131,148 +127,71 @@ function ManagerDashboardPage() {
   return (
     <div className="mgr-dash-page">
 
-      {/* ── Manager Navbar ──────────────────────────────────────────── */}
-      <nav className="app-nav">
-        <div className="app-nav-logo" onClick={() => navigate('/manager/dashboard')}>
-          RiskFlow
-        </div>
-        <div className="app-nav-links">
-          <button className="app-nav-btn active" onClick={() => navigate('/manager/dashboard')}>
-            Dashboard
-          </button>
-          <button className="app-nav-btn" onClick={() => navigate('/manager/risks')}>
-            Manage Risks
-          </button>
-          <button className="app-nav-btn app-nav-logout" onClick={handleLogout}>
-            Logout
-          </button>
-        </div>
-      </nav>
 
-      {/* ── Main Content ────────────────────────────────────────────── */}
-      <main className="mgr-dash-main">
+
+      <div className="mgr-dash-main">
 
         {/* Page heading */}
-        <div className="mgr-dash-heading">
-          <h1>Risk Management Dashboard</h1>
-          <p className="mgr-dash-subtitle">Overview of organizational risks</p>
-        </div>
+        <header className="mgr-dash-heading">
+          <h1>Risk overview</h1>
+          <p className="mgr-dash-subtitle">Monitor open work and review risk across the organization.</p>
+          <Link className="btn-primary" to="/manager/risks">Open risk register</Link>
+        </header>
 
-        {/* ── 1. Summary Statistics Row ─────────────────────────────── */}
-        <div className="mgr-stat-grid">
-          <div className="mgr-stat-card mgr-stat-total">
-            <span className="mgr-stat-number">{summary.total}</span>
-            <span className="mgr-stat-label">Total Risks</span>
-          </div>
-          <div className="mgr-stat-card mgr-stat-open">
-            <span className="mgr-stat-number">{summary.status.open}</span>
-            <span className="mgr-stat-label">Open</span>
-          </div>
-          <div className="mgr-stat-card mgr-stat-inprogress">
-            <span className="mgr-stat-number">{summary.status.inProgress}</span>
-            <span className="mgr-stat-label">In Progress</span>
-          </div>
-          <div className="mgr-stat-card mgr-stat-resolved">
-            <span className="mgr-stat-number">{summary.status.resolved}</span>
-            <span className="mgr-stat-label">Resolved</span>
-          </div>
-        </div>
-
-        {/* Under Review secondary stat row */}
-        <div className="mgr-under-review-row">
-          <span className="mgr-under-review-label">Under Review</span>
-          <span className="mgr-under-review-count">{summary.status.underReview}</span>
-        </div>
-
-        {/* ── 2. Risk Severity Overview ─────────────────────────────── */}
-        <section className="mgr-dashboard-section">
-          <h2 className="mgr-section-title">Risk Severity Overview</h2>
-          <div className="mgr-severity-list">
-
-            <div className="mgr-severity-row">
-              <span className="mgr-severity-label level-critical-text">Critical</span>
-              <div className="mgr-bar-track">
-                <div
-                  className="mgr-bar mgr-bar-critical"
-                  style={{ width: `${barWidth(summary.level.critical)}%` }}
-                />
-              </div>
-              <span className="mgr-severity-count">{summary.level.critical}</span>
+        <dl className="mgr-stat-grid" aria-label="Risk totals">
+          {[
+            ['All risks', summary.total],
+            ['Unresolved', summary.status.open + summary.status.underReview + summary.status.inProgress],
+            ['Open', summary.status.open],
+            ['Under review', summary.status.underReview],
+            ['In progress', summary.status.inProgress],
+            ['Resolved', summary.status.resolved],
+          ].map(([label, value]) => (
+            <div className="mgr-stat-card" key={label}>
+              <dt className="mgr-stat-label">{label}</dt>
+              <dd className="mgr-stat-number">{value}</dd>
             </div>
-
-            <div className="mgr-severity-row">
-              <span className="mgr-severity-label level-high-text">High</span>
-              <div className="mgr-bar-track">
-                <div
-                  className="mgr-bar mgr-bar-high"
-                  style={{ width: `${barWidth(summary.level.high)}%` }}
-                />
-              </div>
-              <span className="mgr-severity-count">{summary.level.high}</span>
-            </div>
-
-            <div className="mgr-severity-row">
-              <span className="mgr-severity-label level-medium-text">Medium</span>
-              <div className="mgr-bar-track">
-                <div
-                  className="mgr-bar mgr-bar-medium"
-                  style={{ width: `${barWidth(summary.level.medium)}%` }}
-                />
-              </div>
-              <span className="mgr-severity-count">{summary.level.medium}</span>
-            </div>
-
-            <div className="mgr-severity-row">
-              <span className="mgr-severity-label level-low-text">Low</span>
-              <div className="mgr-bar-track">
-                <div
-                  className="mgr-bar mgr-bar-low"
-                  style={{ width: `${barWidth(summary.level.low)}%` }}
-                />
-              </div>
-              <span className="mgr-severity-count">{summary.level.low}</span>
-            </div>
-
-          </div>
-        </section>
+          ))}
+        </dl>
 
         {/* ── 3. High Priority Risks (Feature 1) ─────────────────────── */}
         <section className="mgr-dashboard-section">
-          <h2 className="mgr-section-title">Unresolved High Priority Risks</h2>
+          <h2 id="priority-risks" className="mgr-section-title">Unresolved High Priority Risks</h2>
 
           {highPriorityRisks.length === 0 ? (
             <p className="mgr-empty">No unresolved high priority risks.</p>
           ) : (
             <div className="mgr-recent-table-wrapper">
-              <table className="mgr-recent-table">
+              <table role="table" aria-labelledby="priority-risks" className="data-table mgr-recent-table">
                 <thead>
-                  <tr>
-                    <th>Title</th>
-                    <th>Category</th>
-                    <th>Score</th>
-                    <th>Level</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                  <tr role="row">
+                    <th scope="col" role="columnheader">Risk</th>
+                    <th scope="col" role="columnheader">Category</th>
+                    <th scope="col" role="columnheader">Score</th>
+                    <th scope="col" role="columnheader">Severity</th>
+                    <th scope="col" role="columnheader">Status</th>
+                    <th scope="col" role="columnheader">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {highPriorityRisks.map((risk) => (
-                    <tr key={risk._id} className="mgr-recent-row">
-                      <td className="mgr-recent-title">{risk.title}</td>
-                      <td>{risk.category}</td>
-                      <td><strong>{risk.score}</strong></td>
-                      <td>
+                    <tr role="row" key={risk._id} className="mgr-recent-row">
+                      <td role="cell" className="mgr-recent-title"><span className="cell-label" aria-hidden="true">Risk</span>{risk.title}</td>
+                      <td role="cell"><span className="cell-label" aria-hidden="true">Category</span>{risk.category}</td>
+                      <td role="cell"><span className="cell-label" aria-hidden="true">Score</span><strong>{risk.score}</strong></td>
+                      <td role="cell"><span className="cell-label" aria-hidden="true">Severity</span>
                         <span className={`level-badge level-${risk.level.toLowerCase()}`}>
                           {risk.level}
                         </span>
                       </td>
-                      <td>
+                      <td role="cell"><span className="cell-label" aria-hidden="true">Status</span>
                         <span className={`status-badge status-${risk.status.toLowerCase().replace(' ', '-')}`}>
                           {risk.status}
                         </span>
                       </td>
-                      <td>
+                      <td role="cell"><span className="cell-label" aria-hidden="true">Actions</span>
                         <button
+                          aria-label={`View ${risk.title}`}
                           className="mgr-action-view-btn"
                           onClick={() => navigate(`/risks/${risk._id}`)}
                         >
@@ -287,6 +206,58 @@ function ManagerDashboardPage() {
           )}
         </section>
 
+        {/* ── 2. Risk Severity Overview ─────────────────────────────── */}
+        <section className="mgr-dashboard-section">
+          <h2 className="mgr-section-title">Risk Severity Overview</h2>
+          <div className="mgr-severity-list">
+
+            <div className="mgr-severity-row">
+              <span className="mgr-severity-label level-critical-text">Critical</span>
+              <div aria-hidden="true" className="mgr-bar-track">
+                <div
+                  className="mgr-bar mgr-bar-critical"
+                  style={{ width: `${barWidth(summary.level.critical)}%` }}
+                />
+              </div>
+              <span className="mgr-severity-count">{summary.level.critical}</span>
+            </div>
+
+            <div className="mgr-severity-row">
+              <span className="mgr-severity-label level-high-text">High</span>
+              <div aria-hidden="true" className="mgr-bar-track">
+                <div
+                  className="mgr-bar mgr-bar-high"
+                  style={{ width: `${barWidth(summary.level.high)}%` }}
+                />
+              </div>
+              <span className="mgr-severity-count">{summary.level.high}</span>
+            </div>
+
+            <div className="mgr-severity-row">
+              <span className="mgr-severity-label level-medium-text">Medium</span>
+              <div aria-hidden="true" className="mgr-bar-track">
+                <div
+                  className="mgr-bar mgr-bar-medium"
+                  style={{ width: `${barWidth(summary.level.medium)}%` }}
+                />
+              </div>
+              <span className="mgr-severity-count">{summary.level.medium}</span>
+            </div>
+
+            <div className="mgr-severity-row">
+              <span className="mgr-severity-label level-low-text">Low</span>
+              <div aria-hidden="true" className="mgr-bar-track">
+                <div
+                  className="mgr-bar mgr-bar-low"
+                  style={{ width: `${barWidth(summary.level.low)}%` }}
+                />
+              </div>
+              <span className="mgr-severity-count">{summary.level.low}</span>
+            </div>
+
+          </div>
+        </section>
+
         {/* ── 4. Risk Distribution by Category (Feature 2) ───────────── */}
         <section className="mgr-dashboard-section">
           <h2 className="mgr-section-title">Risk Distribution by Category</h2>
@@ -294,7 +265,7 @@ function ManagerDashboardPage() {
             {categoryDistribution.map((cat) => (
               <div className="mgr-severity-row" key={cat.category}>
                 <span className="mgr-category-label">{cat.category}</span>
-                <div className="mgr-bar-track">
+                <div aria-hidden="true" className="mgr-bar-track">
                   <div
                     className="mgr-bar mgr-bar-category"
                     style={{ width: `${barWidth(cat.count)}%` }}
@@ -308,45 +279,43 @@ function ManagerDashboardPage() {
 
         {/* ── 5. Recent Risks ─────────────────────────────────────────── */}
         <section className="mgr-dashboard-section">
-          <h2 className="mgr-section-title">Recent Risks</h2>
+          <h2 id="recent-risks" className="mgr-section-title">Recent Risks</h2>
 
           {recentRisks.length === 0 ? (
             <p className="mgr-empty">No risks reported yet.</p>
           ) : (
             <div className="mgr-recent-table-wrapper">
-              <table className="mgr-recent-table">
+              <table role="table" aria-labelledby="recent-risks" className="data-table mgr-recent-table">
                 <thead>
-                  <tr>
-                    <th>Title</th>
-                    <th>Category</th>
-                    <th>Score</th>
-                    <th>Level</th>
-                    <th>Status</th>
-                    <th>Reported On</th>
+                  <tr role="row">
+                    <th scope="col" role="columnheader">Risk</th>
+                    <th scope="col" role="columnheader">Category</th>
+                    <th scope="col" role="columnheader">Score</th>
+                    <th scope="col" role="columnheader">Severity</th>
+                    <th scope="col" role="columnheader">Status</th>
+                    <th scope="col" role="columnheader">Reported</th>
                   </tr>
                 </thead>
                 <tbody>
                   {recentRisks.map((risk) => (
-                    <tr
+                    <tr role="row"
                       key={risk._id}
                       className="mgr-recent-row"
-                      onClick={() => navigate(`/risks/${risk._id}`)}
-                      title="View details"
                     >
-                      <td className="mgr-recent-title">{risk.title}</td>
-                      <td>{risk.category}</td>
-                      <td><strong>{risk.score}</strong></td>
-                      <td>
+                      <td role="cell" className="mgr-recent-title"><span className="cell-label" aria-hidden="true">Risk</span><Link to={`/risks/${risk._id}`}>{risk.title}</Link></td>
+                      <td role="cell"><span className="cell-label" aria-hidden="true">Category</span>{risk.category}</td>
+                      <td role="cell"><span className="cell-label" aria-hidden="true">Score</span><strong>{risk.score}</strong></td>
+                      <td role="cell"><span className="cell-label" aria-hidden="true">Severity</span>
                         <span className={`level-badge level-${risk.level.toLowerCase()}`}>
                           {risk.level}
                         </span>
                       </td>
-                      <td>
+                      <td role="cell"><span className="cell-label" aria-hidden="true">Status</span>
                         <span className={`status-badge status-${risk.status.toLowerCase().replace(' ', '-')}`}>
                           {risk.status}
                         </span>
                       </td>
-                      <td>{formatDate(risk.createdAt)}</td>
+                      <td role="cell"><span className="cell-label" aria-hidden="true">Reported</span>{formatDate(risk.createdAt)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -354,16 +323,9 @@ function ManagerDashboardPage() {
             </div>
           )}
 
-          {/* Link to full risk table */}
-          <button
-            className="mgr-view-all-btn"
-            onClick={() => navigate('/manager/risks')}
-          >
-            View All Risks →
-          </button>
         </section>
 
-      </main>
+      </div>
     </div>
   );
 }

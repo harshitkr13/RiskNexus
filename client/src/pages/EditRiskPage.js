@@ -170,7 +170,7 @@ function EditRiskPage() {
   };
 
   if (loadingData) {
-    return <div className="risk-form-container"><p>Loading risk data...</p></div>;
+    return <div className="risk-form-container"><p role="status">Loading risk details…</p></div>;
   }
 
   return (
@@ -183,172 +183,187 @@ function EditRiskPage() {
 
         {error && <p role="alert" className="risk-form-error">{error}</p>}
 
-        {conflict && <p><Link to={`/risks/${id}`}>Review the latest risk before editing again</Link></p>}
+        {conflict && <p><Link to={`/risks/${id}`}>Open the latest version. Copy any unsaved text you want to keep first.</Link></p>}
         {loadedRisk && <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="title">Title</label>
-            <input
-              id="title"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="description">Description</label>
-            <textarea
-              id="description"
-              rows="4"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="category">Category</label>
-            <select
-              id="category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              required
-            >
-              <option value="">-- Select Category --</option>
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>{cat}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-row">
+          <p className="form-help">All fields are required.</p>
+          <fieldset>
+            <legend>Risk description</legend>
             <div className="form-group">
-              <label htmlFor="likelihood">Likelihood</label>
+              <label htmlFor="title">Title</label>
+              <input
+                id="title"
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="description">Description</label>
+              <textarea
+                id="description"
+                rows="4"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="category">Category</label>
               <select
-                id="likelihood"
-                value={likelihood}
-                onChange={(e) => setLikelihood(e.target.value)}
+                id="category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
                 required
               >
-                <option value="">-- Select --</option>
-                {LIKELIHOOD_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                <option value="">-- Select Category --</option>
+                {CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
                 ))}
               </select>
             </div>
 
-            <div className="form-group">
-              <label htmlFor="impact">Impact</label>
-              <select
-                id="impact"
-                value={impact}
-                onChange={(e) => setImpact(e.target.value)}
-                required
-              >
-                <option value="">-- Select --</option>
-                {IMPACT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </div>
-          </div>
+          </fieldset>
+          <fieldset>
+            <legend>Scoring factors</legend>
+            <p className="form-help">The risk score is likelihood × impact.</p>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="likelihood">Likelihood</label>
+                <select
+                  id="likelihood"
+                  value={likelihood}
+                  onChange={(e) => setLikelihood(e.target.value)}
+                  required
+                >
+                  <option value="">-- Select --</option>
+                  {LIKELIHOOD_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </div>
 
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="affectedUsers">Affected Users</label>
-              <select
-                id="affectedUsers"
-                value={affectedUsers}
-                onChange={(e) => setAffectedUsers(e.target.value)}
-                required
-              >
-                <option value="">-- Select 1-5 --</option>
-                <option value="1">1 - Very Few</option>
-                <option value="2">2 - Few</option>
-                <option value="3">3 - Moderate</option>
-                <option value="4">4 - Many</option>
-                <option value="5">5 - Very Many</option>
-              </select>
-              <p className="form-info-note">How many users could be affected? Use the 1–5 scale.</p>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="financialImpact">Financial Impact</label>
-              <select
-                id="financialImpact"
-                value={financialImpact}
-                onChange={(e) => setFinancialImpact(e.target.value)}
-                required
-              >
-                <option value="">-- Select 0-5 --</option>
-                <option value="0">0 - None</option>
-                <option value="1">1 - Very Low</option>
-                <option value="2">2 - Low</option>
-                <option value="3">3 - Medium</option>
-                <option value="4">4 - High</option>
-                <option value="5">5 - Severe</option>
-              </select>
-              <p className="form-info-note">Potential financial impact from 0–5.</p>
-            </div>
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="regulatoryImpact">Regulatory Impact</label>
-              <select
-                id="regulatoryImpact"
-                value={regulatoryImpact}
-                onChange={(e) => setRegulatoryImpact(e.target.value)}
-                required
-              >
-                <option value="">-- Select 0-5 --</option>
-                <option value="0">0 - None</option>
-                <option value="1">1 - Very Low</option>
-                <option value="2">2 - Low</option>
-                <option value="3">3 - Medium</option>
-                <option value="4">4 - High</option>
-                <option value="5">5 - Severe</option>
-              </select>
-              <p className="form-info-note">Potential regulatory/compliance impact from 0–5.</p>
+              <div className="form-group">
+                <label htmlFor="impact">Impact</label>
+                <select
+                  id="impact"
+                  value={impact}
+                  onChange={(e) => setImpact(e.target.value)}
+                  required
+                >
+                  <option value="">-- Select --</option>
+                  {IMPACT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            <div className="form-group">
-              <label htmlFor="detectionDifficulty">Detection Difficulty</label>
-              <select
-                id="detectionDifficulty"
-                value={detectionDifficulty}
-                onChange={(e) => setDetectionDifficulty(e.target.value)}
-                required
-              >
-                <option value="">-- Select 1-5 --</option>
-                <option value="1">1 - Very Easy</option>
-                <option value="2">2 - Easy</option>
-                <option value="3">3 - Moderate</option>
-                <option value="4">4 - Difficult</option>
-                <option value="5">5 - Very Difficult</option>
-              </select>
-              <p className="form-info-note">How difficult would the issue be to detect? 1–5.</p>
+          </fieldset>
+          <fieldset>
+            <legend>Additional assessment factors</legend>
+            <p className="form-help">Use zero when there is no financial or regulatory impact and when no prior incidents occurred.</p>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="affectedUsers">Affected Users</label>
+                <select
+                  id="affectedUsers"
+                  value={affectedUsers}
+                  onChange={(e) => setAffectedUsers(e.target.value)}
+                  required
+                >
+                  <option value="">-- Select 1-5 --</option>
+                  <option value="1">1 - Very Few</option>
+                  <option value="2">2 - Few</option>
+                  <option value="3">3 - Moderate</option>
+                  <option value="4">4 - Many</option>
+                  <option value="5">5 - Very Many</option>
+                </select>
+                <p className="form-info-note">How many users could be affected? Use the 1–5 scale.</p>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="financialImpact">Financial Impact</label>
+                <select
+                  id="financialImpact"
+                  value={financialImpact}
+                  onChange={(e) => setFinancialImpact(e.target.value)}
+                  required
+                >
+                  <option value="">-- Select 0-5 --</option>
+                  <option value="0">0 - None</option>
+                  <option value="1">1 - Very Low</option>
+                  <option value="2">2 - Low</option>
+                  <option value="3">3 - Medium</option>
+                  <option value="4">4 - High</option>
+                  <option value="5">5 - Severe</option>
+                </select>
+                <p className="form-info-note">Potential financial impact from 0–5.</p>
+              </div>
             </div>
-          </div>
 
-          <div className="form-group">
-            <label htmlFor="previousIncidents">Previous Incidents</label>
-            <input
-              id="previousIncidents"
-              type="number"
-              min="0"
-              placeholder="e.g., 0, 1, 2"
-              value={previousIncidents}
-              onChange={(e) => setPreviousIncidents(e.target.value)}
-              required
-            />
-            <p className="form-info-note">Number of similar incidents previously observed.</p>
-          </div>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="regulatoryImpact">Regulatory Impact</label>
+                <select
+                  id="regulatoryImpact"
+                  value={regulatoryImpact}
+                  onChange={(e) => setRegulatoryImpact(e.target.value)}
+                  required
+                >
+                  <option value="">-- Select 0-5 --</option>
+                  <option value="0">0 - None</option>
+                  <option value="1">1 - Very Low</option>
+                  <option value="2">2 - Low</option>
+                  <option value="3">3 - Medium</option>
+                  <option value="4">4 - High</option>
+                  <option value="5">5 - Severe</option>
+                </select>
+                <p className="form-info-note">Potential regulatory/compliance impact from 0–5.</p>
+              </div>
 
-          <button type="submit" className="btn-submit" disabled={saving || conflict}>
+              <div className="form-group">
+                <label htmlFor="detectionDifficulty">Detection Difficulty</label>
+                <select
+                  id="detectionDifficulty"
+                  value={detectionDifficulty}
+                  onChange={(e) => setDetectionDifficulty(e.target.value)}
+                  required
+                >
+                  <option value="">-- Select 1-5 --</option>
+                  <option value="1">1 - Very Easy</option>
+                  <option value="2">2 - Easy</option>
+                  <option value="3">3 - Moderate</option>
+                  <option value="4">4 - Difficult</option>
+                  <option value="5">5 - Very Difficult</option>
+                </select>
+                <p className="form-info-note">How difficult would the issue be to detect? 1–5.</p>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="previousIncidents">Previous Incidents</label>
+              <input
+                id="previousIncidents"
+                type="number"
+                min="0"
+                placeholder="e.g., 0, 1, 2"
+                value={previousIncidents}
+                onChange={(e) => setPreviousIncidents(e.target.value)}
+                required
+              />
+              <p className="form-info-note">Number of similar incidents previously observed.</p>
+            </div>
+
+          </fieldset>
+          <div className="form-actions">
+            <button type="submit" className="btn-submit" disabled={saving || conflict}>
             {saving ? 'Saving...' : 'Update Risk'}
-          </button>
+            </button>
+            <Link to={`/risks/${id}`} className="btn-secondary">Cancel</Link>
+          </div>
         </form>}
       </div>
     </div>

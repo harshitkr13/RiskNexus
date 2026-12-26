@@ -8,7 +8,7 @@
 // Logout redirects to / (landing page).
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import API_BASE_URL from '../config/api';
 import './DashboardPage.css';
 
@@ -59,103 +59,38 @@ function DashboardPage() {
     fetchUser();
   }, [navigate]);
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    navigate('/');
-  };
 
   if (!user && !error) {
     return (
       <div className="dashboard-page">
-        <p className="dashboard-loading">Loading...</p>
+        <p role="status" className="dashboard-loading">Loading your account…</p>
       </div>
     );
   }
 
-  const isManager = user && user.role === 'manager';
-
   return (
-    <div className="dashboard-page">
-
-      {/* ── App Navbar ─────────────────────────────────────────────── */}
-      <nav className="app-nav">
-        <div className="app-nav-logo" onClick={() => navigate('/dashboard')}>
-          RiskFlow
-        </div>
-        <div className="app-nav-links">
-          <button className="app-nav-btn active" onClick={() => navigate('/dashboard')}>
-            Dashboard
-          </button>
-
-          {/* Employee nav links */}
-          {!isManager && (
-            <>
-              <button className="app-nav-btn" onClick={() => navigate('/risks')}>
-                My Risks
-              </button>
-              <button className="app-nav-btn" onClick={() => navigate('/risks/new')}>
-                Report Risk
-              </button>
-            </>
-          )}
-
-          {/* Manager nav link */}
-          {isManager && (
-            <button className="app-nav-btn" onClick={() => navigate('/manager/risks')}>
-              Manage Risks
-            </button>
-          )}
-
-          <button className="app-nav-btn app-nav-logout" onClick={handleLogout}>
-            Logout
-          </button>
-        </div>
-      </nav>
-
-      {/* ── Dashboard Content ──────────────────────────────────────── */}
-      <main className="dashboard-main">
-        <div className="dashboard-card">
-          {error && <p className="dashboard-error">{error}</p>}
-
-          {user && (
-            <>
-              <h1 className="dashboard-welcome">Welcome, {user.name}</h1>
-              <p className="role-badge">{user.role}</p>
-              <p className="dashboard-email">{user.email}</p>
-
-              <div className="dashboard-nav">
-                {/* Employee quick-action buttons */}
-                {!isManager && (
-                  <>
-                    <button
-                      className="dashboard-nav-btn"
-                      onClick={() => navigate('/risks')}
-                    >
-                      My Risks
-                    </button>
-                    <button
-                      className="dashboard-nav-btn"
-                      onClick={() => navigate('/risks/new')}
-                    >
-                      Report Risk
-                    </button>
-                  </>
-                )}
-
-                {/* Manager quick-action button */}
-                {isManager && (
-                  <button
-                    className="dashboard-nav-btn"
-                    onClick={() => navigate('/manager/risks')}
-                  >
-                    Manage Risks
-                  </button>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      </main>
+    <div className="dashboard-main">
+      <header className="employee-heading">
+        <h1>Overview</h1>
+        {user && <p>{user.name} <span aria-hidden="true">·</span> {user.email}</p>}
+      </header>
+      {error ? <p role="alert" className="dashboard-error">{error}</p> : (
+        <section className="employee-work">
+          <h2>Your risk work</h2>
+          <div className="employee-actions">
+            <div>
+              <h3>My risks</h3>
+              <p>Review your reports and the risks assigned to you.</p>
+              <Link className="btn-secondary" to="/risks">Open my risks</Link>
+            </div>
+            <div>
+              <h3>Report a risk</h3>
+              <p>Document the issue and assess its likelihood and impact.</p>
+              <Link className="btn-primary" to="/risks/new">Report a risk</Link>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

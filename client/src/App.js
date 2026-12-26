@@ -17,6 +17,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link, useParams } from 'react-router-dom';
 
+import Workspace from './Workspace';
 import HomePage from './pages/HomePage';
 import RegisterPage from './pages/RegisterPage';
 import LoginPage from './pages/LoginPage';
@@ -95,18 +96,15 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/login" element={<LoginPage />} />
 
-        {/* Protected routes — any authenticated user */}
-        <Route path="/dashboard" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
-        <Route path="/risks/:id" element={<PrivateRoute><RiskRoute Page={RiskDetailsPage} /></PrivateRoute>} />
-
-        {/* Protected routes — employees (backend enforces ownership) */}
-        <Route path="/risks" element={<PrivateRoute><RisksPage /></PrivateRoute>} />
-        <Route path="/risks/new" element={<PrivateRoute><NewRiskPage /></PrivateRoute>} />
-        <Route path="/risks/:id/edit" element={<PrivateRoute><RiskRoute Page={EditRiskPage} /></PrivateRoute>} />
-
-        {/* Manager-only routes */}
-        <Route path="/manager/dashboard" element={<ManagerRoute><ManagerDashboardPage /></ManagerRoute>} />
-        <Route path="/manager/risks" element={<ManagerRoute><ManagerRisksPage /></ManagerRoute>} />
+        <Route element={<PrivateRoute><Workspace /></PrivateRoute>}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/risks" element={<RisksPage />} />
+          <Route path="/risks/new" element={<NewRiskPage />} />
+          <Route path="/risks/:id" element={<RiskRoute Page={RiskDetailsPage} />} />
+          <Route path="/risks/:id/edit" element={<RiskRoute Page={EditRiskPage} />} />
+          <Route path="/manager/dashboard" element={<ManagerRoute><ManagerDashboardPage /></ManagerRoute>} />
+          <Route path="/manager/risks" element={<ManagerRoute><ManagerRisksPage /></ManagerRoute>} />
+        </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

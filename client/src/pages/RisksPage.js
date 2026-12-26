@@ -97,7 +97,7 @@ function RisksPage() {
   };
 
   if (loading) {
-    return <div className="risks-container"><p>Loading risks...</p></div>;
+    return <div className="risks-container"><p role="status">Loading risks…</p></div>;
   }
 
   // Split into two groups based on whether the current user created the risk
@@ -116,38 +116,38 @@ function RisksPage() {
 
     return (
       <div className="risks-table-wrapper">
-        <table className="risks-table">
+        <table role="table" className="data-table risks-table" aria-label={canEdit ? "Reported risks" : "Assigned risks"}>
           <thead>
-            <tr>
-              <th>Title</th>
-              <th>Category</th>
-              <th>Score</th>
-              <th>Level</th>
-              <th>Status</th>
-              <th>Reported On</th>
-              <th>Actions</th>
+            <tr role="row">
+              <th scope="col" role="columnheader">Risk</th>
+              <th scope="col" role="columnheader">Category</th>
+              <th scope="col" role="columnheader">Score</th>
+              <th scope="col" role="columnheader">Severity</th>
+              <th scope="col" role="columnheader">Status</th>
+              <th scope="col" role="columnheader">Reported</th>
+              <th scope="col" role="columnheader">Actions</th>
             </tr>
           </thead>
           <tbody>
             {list.map((risk) => (
-              <tr key={risk._id}>
-                <td>{risk.title}</td>
-                <td>{risk.category}</td>
-                <td><strong>{risk.score !== undefined ? risk.score : '—'}</strong></td>
-                <td>
+              <tr role="row" key={risk._id}>
+                <td role="cell"><span className="cell-label" aria-hidden="true">Risk</span>{risk.title}</td>
+                <td role="cell"><span className="cell-label" aria-hidden="true">Category</span>{risk.category}</td>
+                <td role="cell"><span className="cell-label" aria-hidden="true">Score</span><strong>{risk.score !== undefined ? risk.score : '—'}</strong></td>
+                <td role="cell"><span className="cell-label" aria-hidden="true">Severity</span>
                   {risk.level ? (
                     <span className={`level-badge level-${risk.level.toLowerCase()}`}>
                       {risk.level}
                     </span>
                   ) : '—'}
                 </td>
-                <td>
+                <td role="cell"><span className="cell-label" aria-hidden="true">Status</span>
                   <span className={`status-badge status-${risk.status.toLowerCase().replace(' ', '-')}`}>
                     {risk.status}
                   </span>
                 </td>
-                <td>{formatDate(risk.createdAt)}</td>
-                <td className="action-buttons">
+                <td role="cell"><span className="cell-label" aria-hidden="true">Reported</span>{formatDate(risk.createdAt)}</td>
+                <td role="cell" className="action-buttons"><span className="cell-label" aria-hidden="true">Actions</span>
                   <button
                     onClick={() => navigate(`/risks/${risk._id}`)}
                     className="btn-view"
@@ -184,17 +184,15 @@ function RisksPage() {
       <div className="risks-header">
         <h1>My Risks</h1>
         <div className="risks-header-actions">
-          <button onClick={() => navigate('/dashboard')} className="btn-secondary">
-            Dashboard
-          </button>
           <button onClick={() => navigate('/risks/new')} className="btn-primary">
-            + Report New Risk
+            Report a risk
           </button>
         </div>
       </div>
 
-      {error && <p className="risks-error">{error}</p>}
+      {error && <p role="alert" className="risks-error">{error}</p>}
 
+      {!error && <>
       {/* Section 1: Risks I reported */}
       <section className="risks-section">
         <h2 className="risks-section-title">My Reported Risks</h2>
@@ -213,6 +211,7 @@ function RisksPage() {
         <h2 className="risks-section-title">Risks Assigned To Me</h2>
         {renderTable(assignedToMe, false)} {/* canEdit = false — can only View */}
       </section>
+      </>}
     </div>
   );
 }

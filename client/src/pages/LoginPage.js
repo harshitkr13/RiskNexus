@@ -9,7 +9,7 @@
 //   5. We redirect to /dashboard.
 
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import API_BASE_URL from '../config/api';
 import './AuthPage.css';
 
@@ -23,6 +23,7 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -60,18 +61,21 @@ function LoginPage() {
   };
 
   return (
-    <div className="auth-container">
+    <main className="auth-container">
       <div className="auth-card">
-        <h1 className="auth-title">RiskFlow</h1>
-        <h2 className="auth-subtitle">Login</h2>
+        <div className="auth-brand"><span className="wordmark"><span aria-hidden="true" />RiskNexus</span></div>
+        <h1 className="auth-title">Sign in</h1>
+        <p className="auth-description">Use your RiskNexus account to open your workspace.</p>
 
-        {error && <p className="auth-error">{error}</p>}
+        {state?.notice && <p role="status" className="form-success">{state.notice}</p>}
+        {error && <p role="alert" className="auth-error">{error}</p>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="email">Email</label>
             <input
               id="email"
+              autoComplete="email"
               type="email"
               placeholder="you@example.com"
               value={email}
@@ -84,6 +88,7 @@ function LoginPage() {
             <label htmlFor="password">Password</label>
             <input
               id="password"
+              autoComplete="current-password"
               type="password"
               placeholder="Enter your password"
               value={password}
@@ -100,8 +105,9 @@ function LoginPage() {
         <p className="auth-link">
           Don't have an account? <Link to="/register">Register</Link>
         </p>
+        <Link to="/" className="auth-home">Back to home</Link>
       </div>
-    </div>
+    </main>
   );
 }
 
