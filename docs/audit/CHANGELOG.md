@@ -40,3 +40,7 @@
 ## Phase 06
 
 Fixed legacy open-risk aggregation and equivalent-ID reassignment (c06da81), preserved valid sessions during service failures and refreshed changed roles (af19510), and cleared the development watcher advisories (9fa2205). Added deterministic concurrent HTTP write coverage and dashboard component regressions.
+
+## Phase 06B
+
+Added manager register pagination, server-side filtering and deterministic sorting. Added keyboard-accessible page navigation, loading and result counts, and page recovery when a filtered update removes the last row. Added API coverage for page boundaries, role restrictions and legacy Open status.

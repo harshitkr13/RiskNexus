@@ -1,0 +1,322 @@
+{
+  "records": 6000,
+  "employeeCount": 3,
+  "api": {
+    "before": [
+      {
+        "ms": 162.3058000000019,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 168.73679999999877,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 162.89319999999861,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 183.59009999999762,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 191.7440999999999,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 187.06780000000072,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 208.41830000000118,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 160.4702000000034,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 155.8172999999988,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 196.59859999999753,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 180.005799999999,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 178.16270000000077,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 171.20379999999932,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 164.29399999999805,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      },
+      {
+        "ms": 175.13810000000012,
+        "riskBytes": 1583888,
+        "combinedBytes": 1584147,
+        "rows": 6000
+      }
+    ],
+    "after": [
+      {
+        "ms": 27.007699999998295,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 28.147799999998824,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 25.62830000000031,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 26.39770000000135,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 27.73080000000118,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 28.621000000002823,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 28.669099999999162,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 26.04820000000109,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 25.257000000001426,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 24.561100000002625,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 24.6788000000015,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 26.279099999999744,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 28.911599999999453,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 25.579899999996996,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      },
+      {
+        "ms": 26.777600000001257,
+        "riskBytes": 6711,
+        "combinedBytes": 6970,
+        "rows": 25
+      }
+    ]
+  },
+  "browser": {
+    "before": [
+      {
+        "elements": 216083,
+        "readyMs": 4489.20000000298,
+        "rows": 6000,
+        "initialRequests": [
+          "/api/risks",
+          "/api/users/employees"
+        ],
+        "searchMs": 747.6100000000006,
+        "searchRequests": 0
+      },
+      {
+        "elements": 216083,
+        "readyMs": 4518.9000000059605,
+        "rows": 6000,
+        "initialRequests": [
+          "/api/risks",
+          "/api/users/employees"
+        ],
+        "searchMs": 696.9710999999952,
+        "searchRequests": 0
+      },
+      {
+        "elements": 216083,
+        "readyMs": 4545.60000000149,
+        "rows": 6000,
+        "initialRequests": [
+          "/api/risks",
+          "/api/users/employees"
+        ],
+        "searchMs": 939.0910000000003,
+        "searchRequests": 0
+      }
+    ],
+    "after": [
+      {
+        "elements": 988,
+        "readyMs": 353.5,
+        "rows": 25,
+        "initialRequests": [
+          "/api/users/employees",
+          "/api/risks/register"
+        ],
+        "searchMs": 310.7598999999973,
+        "searchRequests": 1
+      },
+      {
+        "elements": 988,
+        "readyMs": 357.6000000014901,
+        "rows": 25,
+        "initialRequests": [
+          "/api/users/employees",
+          "/api/risks/register"
+        ],
+        "searchMs": 355.7540999999983,
+        "searchRequests": 1
+      },
+      {
+        "elements": 988,
+        "readyMs": 349.1000000014901,
+        "rows": 25,
+        "initialRequests": [
+          "/api/users/employees",
+          "/api/risks/register"
+        ],
+        "searchMs": 323.82300000000396,
+        "searchRequests": 1
+      }
+    ]
+  },
+  "plans": {
+    "first": {
+      "winningPlan": {
+        "stage": "PROJECTION_SIMPLE",
+        "transformBy": {
+          "_id": true,
+          "title": true,
+          "category": true,
+          "score": true,
+          "level": true,
+          "status": true,
+          "createdAt": true,
+          "createdBy": true,
+          "assignedTo": true
+        },
+        "inputStage": {
+          "stage": "COLLSCAN",
+          "direction": "forward"
+        }
+      },
+      "docsExamined": 6000
+    },
+    "filtered": {
+      "winningPlan": {
+        "stage": "PROJECTION_SIMPLE",
+        "transformBy": {
+          "_id": true,
+          "title": true,
+          "category": true,
+          "score": true,
+          "level": true,
+          "status": true,
+          "createdAt": true,
+          "createdBy": true,
+          "assignedTo": true
+        },
+        "inputStage": {
+          "stage": "COLLSCAN",
+          "filter": {
+            "$and": [
+              {
+                "status": {
+                  "$eq": "Open"
+                }
+              },
+              {
+                "title": {
+                  "$regex": "boundary",
+                  "$options": "i"
+                }
+              }
+            ]
+          },
+          "direction": "forward"
+        }
+      },
+      "docsExamined": 6000
+    }
+  },
+  "otherEmployeeVisible": 1
+}

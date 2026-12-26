@@ -50,3 +50,7 @@ See [Phase 05 performance evidence](PERFORMANCE_REPORT.md) for measurements and 
 ## Phase 06
 
 Phase 06 completed on the local improvement branch. Core workflows passed independent verification on Node 20.19.0 and 22.22.2. Local development and portfolio demonstrations can proceed. Production approval still requires the dependency, capacity and staging decisions in the [engineering review](FINAL_ENGINEERING_REVIEW.md).
+
+## Phase 06B
+
+The manager register now uses the manager-only GET /api/risks/register endpoint. The UI loads up to 25 rows at a time, with global title search, category/status/severity filters, stable sorting and exact filtered counts. The existing employee and dashboard contracts are unchanged. See the [scalability evidence](PERFORMANCE_REPORT.md#phase-06b-manager-register-pagination).

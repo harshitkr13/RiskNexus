@@ -50,3 +50,7 @@ No P0 finding was confirmed in Phase 01.
 ## Phase 06
 
 RN-21 through RN-24 (P2) closed with regression coverage. See the [defect table](FINAL_ENGINEERING_REVIEW.md). RN-06 remains open for bounded rendering and global register pagination at large volumes. RN-10 remains open for the CRA toolchain. Both server audit scopes currently report zero. See the [residual security assessment](SECURITY_REVIEW.md).
+
+## Phase 06B
+
+RN-06 manager payload and rendering are bounded locally. Remaining scale limits include exact counts, deep offsets, the employee directory and unusually large individual employee registers. RN-10 CRA advisories, live Gemini, Render staging and production index validation remain open.

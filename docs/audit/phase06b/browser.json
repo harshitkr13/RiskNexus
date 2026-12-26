@@ -1,0 +1,661 @@
+{
+  "checks": [
+    {
+      "label": "anonymous API",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "label": "employee manager summary",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "label": "owner reads risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "manager reads risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "employee edits own risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "manager assigns employee",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "assignee reads risk",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "manager sets status",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "label": "ML",
+      "status": 200,
+      "expected": 200,
+      "prediction": 0
+    },
+    {
+      "label": "AI disabled",
+      "status": 503,
+      "expected": 503
+    },
+    {
+      "label": "invalid category update",
+      "status": 400,
+      "expected": 400
+    },
+    {
+      "label": "browser registration, login and risk creation",
+      "result": "pass",
+      "firstLoginTab": "email"
+    },
+    {
+      "label": "overlapping updates to different manager rows",
+      "result": "pass"
+    },
+    {
+      "label": "owner zero edit, queue assignment and resolution, assignee permissions, ML and AI feedback, fallback",
+      "result": "pass"
+    },
+    {
+      "label": "keyboard skip, focus, current navigation and risk detail link",
+      "result": "pass"
+    },
+    {
+      "label": "stale edit retains draft and offers latest saved record",
+      "result": "pass"
+    },
+    {
+      "label": "duplicate Gemini clicks coalesce and leaving cancels ML retry",
+      "result": "pass"
+    },
+    {
+      "label": "owner deletes risk",
+      "status": 200,
+      "expected": 200
+    }
+  ],
+  "visits": [
+    {
+      "name": "home",
+      "viewport": 360,
+      "route": "/",
+      "heading": "RiskNexus",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "login",
+      "viewport": 360,
+      "route": "/login",
+      "heading": "Sign in",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "register",
+      "viewport": 360,
+      "route": "/register",
+      "heading": "Create an account",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "anonymous-manager",
+      "viewport": 360,
+      "route": "/login",
+      "heading": "Sign in",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "unknown",
+      "viewport": 360,
+      "route": "/phase01-missing",
+      "heading": "Page not found",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "employee-dashboard",
+      "viewport": 360,
+      "route": "/dashboard",
+      "heading": "Overview",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "employee-list",
+      "viewport": 360,
+      "route": "/risks",
+      "heading": "My Risks",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "new-risk",
+      "viewport": 360,
+      "route": "/risks/new",
+      "heading": "Report New Risk",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "employee-detail",
+      "viewport": 360,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "edit-risk",
+      "viewport": 360,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be/edit",
+      "heading": "Edit Risk",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "assignee-detail",
+      "viewport": 360,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "manager-dashboard",
+      "viewport": 360,
+      "route": "/manager/dashboard",
+      "heading": "Risk overview",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "manager-list",
+      "viewport": 360,
+      "route": "/manager/risks",
+      "heading": "Risk register",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "manager-detail",
+      "viewport": 360,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 360,
+      "errors": []
+    },
+    {
+      "name": "home",
+      "viewport": 390,
+      "route": "/",
+      "heading": "RiskNexus",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "login",
+      "viewport": 390,
+      "route": "/login",
+      "heading": "Sign in",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "register",
+      "viewport": 390,
+      "route": "/register",
+      "heading": "Create an account",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "anonymous-manager",
+      "viewport": 390,
+      "route": "/login",
+      "heading": "Sign in",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "unknown",
+      "viewport": 390,
+      "route": "/phase01-missing",
+      "heading": "Page not found",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "employee-dashboard",
+      "viewport": 390,
+      "route": "/dashboard",
+      "heading": "Overview",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "employee-list",
+      "viewport": 390,
+      "route": "/risks",
+      "heading": "My Risks",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "new-risk",
+      "viewport": 390,
+      "route": "/risks/new",
+      "heading": "Report New Risk",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "employee-detail",
+      "viewport": 390,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "edit-risk",
+      "viewport": 390,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be/edit",
+      "heading": "Edit Risk",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "assignee-detail",
+      "viewport": 390,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "manager-dashboard",
+      "viewport": 390,
+      "route": "/manager/dashboard",
+      "heading": "Risk overview",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "manager-list",
+      "viewport": 390,
+      "route": "/manager/risks",
+      "heading": "Risk register",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "manager-detail",
+      "viewport": 390,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 390,
+      "errors": []
+    },
+    {
+      "name": "home",
+      "viewport": 768,
+      "route": "/",
+      "heading": "RiskNexus",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "login",
+      "viewport": 768,
+      "route": "/login",
+      "heading": "Sign in",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "register",
+      "viewport": 768,
+      "route": "/register",
+      "heading": "Create an account",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "anonymous-manager",
+      "viewport": 768,
+      "route": "/login",
+      "heading": "Sign in",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "unknown",
+      "viewport": 768,
+      "route": "/phase01-missing",
+      "heading": "Page not found",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "employee-dashboard",
+      "viewport": 768,
+      "route": "/dashboard",
+      "heading": "Overview",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "employee-list",
+      "viewport": 768,
+      "route": "/risks",
+      "heading": "My Risks",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "new-risk",
+      "viewport": 768,
+      "route": "/risks/new",
+      "heading": "Report New Risk",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "employee-detail",
+      "viewport": 768,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "edit-risk",
+      "viewport": 768,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be/edit",
+      "heading": "Edit Risk",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "assignee-detail",
+      "viewport": 768,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "manager-dashboard",
+      "viewport": 768,
+      "route": "/manager/dashboard",
+      "heading": "Risk overview",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "manager-list",
+      "viewport": 768,
+      "route": "/manager/risks",
+      "heading": "Risk register",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "manager-detail",
+      "viewport": 768,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 768,
+      "errors": []
+    },
+    {
+      "name": "home",
+      "viewport": 1024,
+      "route": "/",
+      "heading": "RiskNexus",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "login",
+      "viewport": 1024,
+      "route": "/login",
+      "heading": "Sign in",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "register",
+      "viewport": 1024,
+      "route": "/register",
+      "heading": "Create an account",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "anonymous-manager",
+      "viewport": 1024,
+      "route": "/login",
+      "heading": "Sign in",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "unknown",
+      "viewport": 1024,
+      "route": "/phase01-missing",
+      "heading": "Page not found",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "employee-dashboard",
+      "viewport": 1024,
+      "route": "/dashboard",
+      "heading": "Overview",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "employee-list",
+      "viewport": 1024,
+      "route": "/risks",
+      "heading": "My Risks",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "new-risk",
+      "viewport": 1024,
+      "route": "/risks/new",
+      "heading": "Report New Risk",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "employee-detail",
+      "viewport": 1024,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "edit-risk",
+      "viewport": 1024,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be/edit",
+      "heading": "Edit Risk",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "assignee-detail",
+      "viewport": 1024,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "manager-dashboard",
+      "viewport": 1024,
+      "route": "/manager/dashboard",
+      "heading": "Risk overview",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "manager-list",
+      "viewport": 1024,
+      "route": "/manager/risks",
+      "heading": "Risk register",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "manager-detail",
+      "viewport": 1024,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 1024,
+      "errors": []
+    },
+    {
+      "name": "home",
+      "viewport": 1440,
+      "route": "/",
+      "heading": "RiskNexus",
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "login",
+      "viewport": 1440,
+      "route": "/login",
+      "heading": "Sign in",
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "register",
+      "viewport": 1440,
+      "route": "/register",
+      "heading": "Create an account",
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "anonymous-manager",
+      "viewport": 1440,
+      "route": "/login",
+      "heading": "Sign in",
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "unknown",
+      "viewport": 1440,
+      "route": "/phase01-missing",
+      "heading": "Page not found",
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "employee-dashboard",
+      "viewport": 1440,
+      "route": "/dashboard",
+      "heading": "Overview",
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "employee-list",
+      "viewport": 1440,
+      "route": "/risks",
+      "heading": "My Risks",
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "new-risk",
+      "viewport": 1440,
+      "route": "/risks/new",
+      "heading": "Report New Risk",
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "employee-detail",
+      "viewport": 1440,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "edit-risk",
+      "viewport": 1440,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be/edit",
+      "heading": "Edit Risk",
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "assignee-detail",
+      "viewport": 1440,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "manager-dashboard",
+      "viewport": 1440,
+      "route": "/manager/dashboard",
+      "heading": "Risk overview",
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "manager-list",
+      "viewport": 1440,
+      "route": "/manager/risks",
+      "heading": "Risk register",
+      "width": 1440,
+      "errors": []
+    },
+    {
+      "name": "manager-detail",
+      "viewport": 1440,
+      "route": "/risks/6b2fe927a4dc8b5daf6fc8be",
+      "heading": "Edited zero-impact risk",
+      "width": 1440,
+      "errors": []
+    }
+  ],
+  "dashboardApiCalls": [
+    "/api/risks/dashboard",
+    "/api/risks/dashboard",
+    "/api/risks/dashboard",
+    "/api/risks/dashboard",
+    "/api/risks/dashboard",
+    "/api/risks/dashboard",
+    "/api/risks/dashboard"
+  ]
+}

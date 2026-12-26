@@ -83,3 +83,9 @@ The loopback preview was left running at http://localhost:3000. Chromium verifie
 ## Phase 06
 
 VERIFIED locally: 12 backend subtests on each of two Node versions, four Flask tests, two React component tests, zero-warning ESLint, CI production build, 12 HTTP expectations and 70 Chromium visits. Firefox smoke coverage passed at 390 px. The [engineering review](FINAL_ENGINEERING_REVIEW.md) records limits and benchmark variability. [Browser results](phase06/browser.json) · [Benchmark output](phase06/benchmark.json).
+
+## Phase 06B
+
+Backend verification passed 13 integration subtests on each of Node 20.19.0 and 22.22.2. The two React tests, four Flask tests, zero-warning ESLint and optimized CI build passed. See the [browser and benchmark evidence](PERFORMANCE_REPORT.md#phase-06b-manager-register-pagination).
+
+Chromium passed all 70 route/viewport checks across 360, 390, 768, 1024 and 1440 px, 12 HTTP expectations and the existing interaction checks, with zero uncaught page errors and no measured overflow. The large-data check verified 25 rows at 390, 768 and 1440 px. At 390 px, Enter advanced pages without moving focus. Resolving the only record on page two returned to page one and retained both title and status filters. Firefox at 390 px passed sign-in, manager dashboard and register smoke checks. The dashboard issued one API request per measured navigation. [Browser results](phase06b/browser.json)
