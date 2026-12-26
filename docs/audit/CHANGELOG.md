@@ -28,3 +28,11 @@
 - Rebuilt narrow risk tables as labeled rows and made risk details reachable with links and keyboard focus.
 - Grouped assessment forms, improved registration and save feedback, and clarified advisory boundaries in risk details.
 - Prioritized unresolved work and separated it from organization-wide totals on the manager dashboard.
+
+## Phase 05
+
+- Added a bounded manager overview response and a compact register view. Reused the existing authorization and kept the original API responses available.
+- Indexed both branches of the employee visibility query and moved manager page resources to lazy-loaded chunks.
+- Consolidated session decoding, form choices and advisory request state. Added cleanup for abandoned reads and advisory retries.
+- Added an isolated read benchmark and integration coverage for dashboard counts, compact projections, visibility and outbound cancellation.
+- Scoped the patched Underscore version to the JSONPath dependency in the client build toolchain.

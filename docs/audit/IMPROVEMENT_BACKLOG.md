@@ -37,3 +37,12 @@ No P0 finding was confirmed in Phase 01.
 | RN-17 | P2 | The dashboard separated “Under Review” from other totals and placed severity charts above the actionable queue. | An explicit unresolved count sits alongside overall and status totals, with the priority queue first. Existing charts are still available. |
 | RN-18 | P2 | Risk forms presented description and scoring inputs in a single sequence. Sign-up sent users to sign-in without showing the server confirmation. | Grouped fieldsets explain the required scoring inputs and valid zero values. Registration confirmation and save feedback use status announcements. |
 | RN-19 | P3 | The landing page used legacy branding and generic feature cards. Details used multiple accent styles for core and advisory results. | A scoring matrix explains the actual rule. A single set of controls and semantic status colors organizes the workspace. |
+
+## Phase 05 findings
+
+| ID | Priority | Status | Evidence and next check |
+|---|---|---|---|
+| RN-06 | P2 | Improved locally | The dashboard returns aggregates and bounded rows. Compact registers reduce payload and employee request count. Employee query planning uses both new indexes. Large register pagination and production index rollout remain separate work. |
+| RN-07 | P2 | Improved locally | A mounted details page starts one request per advisory action at a time. Unmount cancels delayed retries and local transport. Live Gemini remains unverified. |
+| RN-10 | P1 | Partial | Client findings are in the CRA toolchain. Remaining upgrade boundaries are recorded in the performance report. |
+| RN-20 | P2 | Implemented locally | Manager bundles now load on the manager routes. Public and employee routes avoid those chunks. Full manager navigation introduces an additional resource fetch. |

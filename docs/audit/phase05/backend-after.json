@@ -1,0 +1,50 @@
+{
+  "node": "v22.22.2",
+  "count": 6000,
+  "results": {
+    "managerDashboard": {
+      "bytes": 2273,
+      "http": 1,
+      "p50ms": 44.088300000000345,
+      "p95ms": 54.02399999999989,
+      "mongo": {
+        "find:users": 1,
+        "aggregate:risks": 1
+      }
+    },
+    "employeeRegister": {
+      "bytes": 35010,
+      "http": 1,
+      "p50ms": 12.719299999999748,
+      "p95ms": 16.560699999999997,
+      "mongo": {
+        "find:users": 3,
+        "find:risks": 1,
+        "getMore:risks": 1
+      }
+    },
+    "managerRegister": {
+      "bytes": 1685119,
+      "http": 2,
+      "p50ms": 189.60849999999937,
+      "p95ms": 217.40619999999944,
+      "mongo": {
+        "find:users": 5,
+        "find:risks": 1,
+        "getMore:risks": 1
+      }
+    }
+  },
+  "plan": {
+    "stages": [
+      "SUBPLAN",
+      "FETCH",
+      "SORT_MERGE",
+      "IXSCAN",
+      "IXSCAN"
+    ],
+    "nReturned": 122,
+    "totalDocsExamined": 122,
+    "totalKeysExamined": 122
+  }
+}

@@ -23,3 +23,10 @@ Phase 04 can use the Phase 03 journeys as functional fixtures for design verific
 2. Use a compact, neutral workspace with a forest-green action accent. The scoring matrix anchors the public page, followed by the report, prioritize and assign workflow. The workspace starts with navigation and the current task.
 3. Use visible route selection, focus on client-side navigation and short control transitions. Honor the operating system reduced-motion setting. Use the same controls on touch and desktop.
 4. Compare before and after across the browser route matrix. Verify keyboard access, operational workflows, backend and Python suites, lint and a clean production build. Stage Phase 05 only after visual acceptance.
+
+## Phase 05 performance and maintainability
+
+1. Compare isolated Phase 04 and Phase 05 builds and instrument the same local MongoDB, HTTP and browser paths.
+2. Bound manager dashboard responses, return projected register rows and index employee visibility where the explain output demonstrates the need.
+3. Reduce redundant frontend work and clean up abandoned advisory operations. Verify Phase 04 navigation, responsive behavior and business rules.
+4. Audit client and server dependency trees and verify compatible patch changes. Keep unresolved toolchain and staging issues in the backlog.

@@ -65,3 +65,17 @@ The local exercises used synthetic accounts, an ephemeral signing secret and a d
 Outstanding checks include a screen-reader and cross-browser audit, live Gemini, and Render staging. Client dependency advisories from Phase 03 remain open. The data model still has no persisted risk event history or mitigation plan.
 
 The loopback preview was left running at http://localhost:3000. Chromium verified sign-in and workspace access for both synthetic demo roles, including a populated priority queue and risk register.
+
+## Phase 05 local verification
+
+| Check | Result | Evidence |
+|---|---|---|
+| Node and MongoDB regressions | 10 integration subtests passed on Node 20.19.0 and 22.22.2 | Existing authorization, scoring, throttling, idempotency and optimistic concurrency plus bounded dashboard parity, compact register visibility and outbound ML cancellation. |
+| Python | 4/4 passed | Existing Flask model, validation and failure handling. |
+| HTTP | 12/12 statuses matched | Isolated API and real local Flask alongside simulated Gemini success, unavailable and timeout behavior. |
+| Chromium | 70 route visits passed | 360, 390, 768, 1024 and 1440 px. No uncaught page errors or measured overflow. Rechecked registration, reports, zero-value edits, stale drafts, more than one manager row update, owner and assignee paths, active navigation and keyboard focus. |
+| Advisory lifecycle | Passed | One provider request for two immediate Gemini clicks, no scheduled ML retry after navigation, and server-side outbound transport cancellation on requester disconnect. |
+| ESLint and build | Passed | Zero-warning lint and CI production build. A rebuild with the Underscore override produced byte-identical deployed JS and CSS to the Chromium-tested build. |
+| Dependency scan | 35 client findings, 0 server production findings | Client before 38. Server full tree has two moderate development entries. See the performance report for package scope. |
+
+[Phase 05 performance report](PERFORMANCE_REPORT.md)

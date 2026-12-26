@@ -1,0 +1,218 @@
+[
+  {
+    "role": "public",
+    "apiCalls": [],
+    "readyMs": 507.19999998807907,
+    "scriptMs": 41.738
+  },
+  {
+    "role": "public",
+    "apiCalls": [],
+    "readyMs": 226.80000001192093,
+    "scriptMs": 29.22
+  },
+  {
+    "role": "public",
+    "apiCalls": [],
+    "readyMs": 410.2000000178814,
+    "scriptMs": 21.672
+  },
+  {
+    "role": "public",
+    "apiCalls": [],
+    "readyMs": 176.90000000596046,
+    "scriptMs": 24.980999999999998
+  },
+  {
+    "role": "public",
+    "apiCalls": [],
+    "readyMs": 189.2999999821186,
+    "scriptMs": 29.637
+  },
+  {
+    "role": "public",
+    "apiCalls": [],
+    "readyMs": 246.2000000178814,
+    "scriptMs": 50.396
+  },
+  {
+    "role": "public",
+    "apiCalls": [],
+    "readyMs": 178.09999999403954,
+    "scriptMs": 30.785
+  },
+  {
+    "role": "public",
+    "apiCalls": [],
+    "readyMs": 231.59999999403954,
+    "scriptMs": 56.092000000000006
+  },
+  {
+    "role": "public",
+    "apiCalls": [],
+    "readyMs": 185,
+    "scriptMs": 35.111999999999995
+  },
+  {
+    "role": "employee",
+    "apiCalls": [
+      "/api/auth/me",
+      "/api/risks"
+    ],
+    "readyMs": 256.5,
+    "scriptMs": 73.061
+  },
+  {
+    "role": "employee",
+    "apiCalls": [
+      "/api/auth/me",
+      "/api/risks"
+    ],
+    "readyMs": 226.40000000596046,
+    "scriptMs": 69.756
+  },
+  {
+    "role": "employee",
+    "apiCalls": [
+      "/api/auth/me",
+      "/api/risks"
+    ],
+    "readyMs": 203.5,
+    "scriptMs": 46.388
+  },
+  {
+    "role": "employee",
+    "apiCalls": [
+      "/api/auth/me",
+      "/api/risks"
+    ],
+    "readyMs": 143.2999999821186,
+    "scriptMs": 42.486000000000004
+  },
+  {
+    "role": "employee",
+    "apiCalls": [
+      "/api/auth/me",
+      "/api/risks"
+    ],
+    "readyMs": 186,
+    "scriptMs": 47.564
+  },
+  {
+    "role": "employee",
+    "apiCalls": [
+      "/api/auth/me",
+      "/api/risks"
+    ],
+    "readyMs": 146.19999998807907,
+    "scriptMs": 37.707
+  },
+  {
+    "role": "employee",
+    "apiCalls": [
+      "/api/auth/me",
+      "/api/risks"
+    ],
+    "readyMs": 159.2999999821186,
+    "scriptMs": 39.675000000000004
+  },
+  {
+    "role": "employee",
+    "apiCalls": [
+      "/api/auth/me",
+      "/api/risks"
+    ],
+    "readyMs": 159.90000000596046,
+    "scriptMs": 37.884
+  },
+  {
+    "role": "employee",
+    "apiCalls": [
+      "/api/auth/me",
+      "/api/risks"
+    ],
+    "readyMs": 135.89999997615814,
+    "scriptMs": 35.325
+  },
+  {
+    "role": "manager",
+    "apiCalls": [
+      "/api/risks/summary",
+      "/api/risks"
+    ],
+    "readyMs": 178.90000000596046,
+    "scriptMs": 42.75
+  },
+  {
+    "role": "manager",
+    "apiCalls": [
+      "/api/risks/summary",
+      "/api/risks"
+    ],
+    "readyMs": 171.40000000596046,
+    "scriptMs": 38.821
+  },
+  {
+    "role": "manager",
+    "apiCalls": [
+      "/api/risks/summary",
+      "/api/risks"
+    ],
+    "readyMs": 185.10000002384186,
+    "scriptMs": 40.876000000000005
+  },
+  {
+    "role": "manager",
+    "apiCalls": [
+      "/api/risks/summary",
+      "/api/risks"
+    ],
+    "readyMs": 176.40000000596046,
+    "scriptMs": 35.956
+  },
+  {
+    "role": "manager",
+    "apiCalls": [
+      "/api/risks/summary",
+      "/api/risks"
+    ],
+    "readyMs": 171.2000000178814,
+    "scriptMs": 42.198
+  },
+  {
+    "role": "manager",
+    "apiCalls": [
+      "/api/risks/summary",
+      "/api/risks"
+    ],
+    "readyMs": 190,
+    "scriptMs": 44.271
+  },
+  {
+    "role": "manager",
+    "apiCalls": [
+      "/api/risks/summary",
+      "/api/risks"
+    ],
+    "readyMs": 156.39999997615814,
+    "scriptMs": 40.007
+  },
+  {
+    "role": "manager",
+    "apiCalls": [
+      "/api/risks/summary",
+      "/api/risks"
+    ],
+    "readyMs": 157.69999998807907,
+    "scriptMs": 37.725
+  },
+  {
+    "role": "manager",
+    "apiCalls": [
+      "/api/risks/summary",
+      "/api/risks"
+    ],
+    "readyMs": 177.40000000596046,
+    "scriptMs": 39.596
+  }
+]

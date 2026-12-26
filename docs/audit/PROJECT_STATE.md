@@ -36,3 +36,13 @@ The interface uses a forest-green accent, neutral surfaces, a system typeface, v
 The existing browser fixtures cover report creation, zero-value edits, overlapping manager updates, the transition to resolved, the assignee view, local ML and Gemini failure. Risk event history and mitigation plans remain unsupported by the schema.
 
 See [Phase 04 visual evidence](phase04/VISUAL_EVIDENCE.md) for the before-and-after pairs and [the test report](TEST_REPORT.md) for the verification scope.
+
+## Phase 05 read paths
+
+The manager overview uses `GET /api/risks/dashboard` for status and severity totals, category counts, and up to five recent and five unresolved high-priority risks. The register uses `GET /api/risks?view=register` for projected records and the authenticated viewer ID. The original list and summary response contracts remain available.
+
+Employee reads use compound reporter/date and assignee/date indexes. Both indexes require space and maintenance on writes. The current register still loads all visible projected records for local search, sorting and filtering. The dashboard still scans the risk collection for organization-wide totals.
+
+Manager routes load their page code and styles on demand. Advisory buttons guard against duplicate submissions within a mounted detail page. Leaving the page cancels pending client work and propagates cancellation to the outbound transport. A vendor may continue processing a request it already accepted.
+
+See [Phase 05 performance evidence](PERFORMANCE_REPORT.md) for measurements and tradeoffs.
