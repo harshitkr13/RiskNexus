@@ -10,6 +10,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import API_BASE_URL from '../config/api';
+import { readSession } from '../config/session';
 import './DashboardPage.css';
 
 function DashboardPage() {
@@ -19,6 +20,7 @@ function DashboardPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchUser = async () => {
       const token = localStorage.getItem('token');
 
@@ -30,17 +32,22 @@ function DashboardPage() {
       try {
         const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
           method: 'GET',
+          signal: controller.signal,
           headers: {
             'Authorization': `Bearer ${token}`,
           },
         });
 
         const data = await response.json();
+        if (controller.signal.aborted) return;
 
-        if (!response.ok) {
-          setError(data.message || 'Session expired. Please login again.');
+        if (response.status === 401 || (response.ok && data.role !== readSession(token)?.role)) {
           localStorage.removeItem('token');
-          navigate('/login');
+          navigate('/login', { replace: true, state: { notice: 'Please sign in again to refresh your session.' } });
+          return;
+        }
+        if (!response.ok) {
+          setError(data.message || 'Unable to load your account. Refresh to try again.');
           return;
         }
 
@@ -52,11 +59,12 @@ function DashboardPage() {
           return;
         }
       } catch (err) {
-        setError('Could not connect to the server.');
+        if (!controller.signal.aborted) setError('Could not connect to the server.');
       }
     };
 
     fetchUser();
+    return () => controller.abort();
   }, [navigate]);
 
 
