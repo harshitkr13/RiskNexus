@@ -20,3 +20,13 @@ Prior runs encountered ML startup timing and a browser executable version mismat
 [Machine-readable API/browser outcomes](baseline/results.json) · [Home desktop](baseline/home-1440.png) · [Manager dashboard mobile](baseline/manager-dashboard-390.png) · [Employee risk list mobile](baseline/employee-list-390.png) · [Unknown page](baseline/unknown-390.png).
 
 The pre-existing screenshots in the adjacent RiskNexus-Audit-Phase01 folder are historical. These linked captures came from the fresh isolated run.
+
+## Phase 02 local verification
+
+Run `npm test` in server/. Supply a local mongod executable on PATH or set MONGOD_BINARY to its full path. The suite creates an isolated temporary database, uses an ephemeral signing key, and stops its database at teardown. Run `python -m unittest -v test_predict` from ml/ with the project requirements installed.
+
+- Seven Node integration subtests passed. They cover startup/config, liveness/readiness across disconnect, safe parser errors, duplicate registration races, real role authorization, score boundaries, invalid risk inputs, stale saves, assignment retries, provider response handling, token expiry and shared quotas.
+- Three Python tests passed using the checked-in model and a forced inference error.
+- The server lockfile installed cleanly with npm ci. npm audit --omit=dev returned zero. The full server tree retains two moderate development entries.
+- Client ESLint and optimized build passed. The JS and CSS bundles measured 70.58 kB and 4.30 kB gzip. A local WebSocket client/server round trip passed with the upgraded development transport. npm audit reported 40 client entries (9 low, 12 moderate, 19 high, zero critical).
+- Browser registration, sign-in and risk creation passed with synthetic data. Across 42 route visits the browser recorded no uncaught errors. Anonymous manager access redirected to login. The unknown route still rendered blank (RN-05). The local API matched all 12 expected HTTP statuses, including scoring-related input rejection, real ML success and graceful unavailable AI. Live Gemini and Render were outside the verification environment.

@@ -59,9 +59,9 @@ RiskNexus is fully deployed on **Render Free Tier** using a multi-service cloud 
 - **HTTP Client**: Native Browser `fetch` API
 
 ### Backend API
-- **Runtime**: Node.js v18+
+- **Runtime**: Node.js v20.19+ (tested on 22.22.2)
 - **Framework**: Express.js v4
-- **Database ORM**: Mongoose v8
+- **Database ORM**: Mongoose v9
 - **Security**: Helmet v8 (HTTP Security Headers), CORS (Origin-restricted)
 - **Authentication**: JSON Web Token (`jsonwebtoken` v9), Password Hashing (`bcryptjs` v3)
 - **Generative AI SDK**: `@google/generative-ai` v0.24
@@ -106,7 +106,7 @@ To run RiskNexus locally or in production, configure environment variables as sh
 ```env
 PORT=5000
 MONGO_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/risknexus?retryWrites=true&w=majority
-JWT_SECRET=<your-jwt-secret-key>
+JWT_SECRET=<random-secret-at-least-32-bytes-in-production>
 GEMINI_API_KEY=<your-google-gemini-api-key>
 ML_SERVICE_URL=https://risknexus-ml.onrender.com
 CLIENT_ORIGIN=https://risknexus-frontend.onrender.com
@@ -127,7 +127,7 @@ PORT=5001
 ## Local Development Setup
 
 ### Prerequisites
-- Node.js v18+
+- Node.js v20.19+ (tested on 22.22.2)
 - Python 3.9+
 - MongoDB Atlas Cloud Cluster account
 
