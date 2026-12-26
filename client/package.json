@@ -25,6 +25,9 @@
     ]
   },
   "overrides": {
+    "css-minimizer-webpack-plugin": {
+      "serialize-javascript": "7.1.6"
+    },
     "websocket-driver": "0.8.3",
     "jsonpath": {
       "underscore": "1.13.9"
