@@ -46,3 +46,7 @@ Employee reads use compound reporter/date and assignee/date indexes. Both indexe
 Manager routes load their page code and styles on demand. Advisory buttons guard against duplicate submissions within a mounted detail page. Leaving the page cancels pending client work and propagates cancellation to the outbound transport. A vendor may continue processing a request it already accepted.
 
 See [Phase 05 performance evidence](PERFORMANCE_REPORT.md) for measurements and tradeoffs.
+
+## Phase 06
+
+Phase 06 completed on the local improvement branch. Core workflows passed independent verification on Node 20.19.0 and 22.22.2. Local development and portfolio demonstrations can proceed. Production approval still requires the dependency, capacity and staging decisions in the [engineering review](FINAL_ENGINEERING_REVIEW.md).

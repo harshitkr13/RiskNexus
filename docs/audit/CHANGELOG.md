@@ -36,3 +36,7 @@
 - Consolidated session decoding, form choices and advisory request state. Added cleanup for abandoned reads and advisory retries.
 - Added an isolated read benchmark and integration coverage for dashboard counts, compact projections, visibility and outbound cancellation.
 - Scoped the patched Underscore version to the JSONPath dependency in the client build toolchain.
+
+## Phase 06
+
+Fixed legacy open-risk aggregation and equivalent-ID reassignment (c06da81), preserved valid sessions during service failures and refreshed changed roles (af19510), and cleared the development watcher advisories (9fa2205). Added deterministic concurrent HTTP write coverage and dashboard component regressions.

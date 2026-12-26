@@ -79,3 +79,7 @@ The loopback preview was left running at http://localhost:3000. Chromium verifie
 | Dependency scan | 35 client findings, 0 server production findings | Client before 38. Server full tree has two moderate development entries. See the performance report for package scope. |
 
 [Phase 05 performance report](PERFORMANCE_REPORT.md)
+
+## Phase 06
+
+VERIFIED locally: 12 backend subtests on each of two Node versions, four Flask tests, two React component tests, zero-warning ESLint, CI production build, 12 HTTP expectations and 70 Chromium visits. Firefox smoke coverage passed at 390 px. The [engineering review](FINAL_ENGINEERING_REVIEW.md) records limits and benchmark variability. [Browser results](phase06/browser.json) · [Benchmark output](phase06/benchmark.json).
