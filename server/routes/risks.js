@@ -16,6 +16,7 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 // Every request must include a valid JWT token.
 const validateRisk = require('../middleware/validateRisk');
 router.use(protect);
+router.use(require('../middleware/releaseWrites').scopeReleaseRiskWrite);
 
 // ─── Helper: Check if a string is a valid MongoDB ObjectId ───────────────────
 // Prevents the server from crashing when someone passes an invalid ID like /api/risks/abc

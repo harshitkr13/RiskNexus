@@ -88,6 +88,65 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
   });
   const seed = { title:'Synthetic risk', description:'Local fixture', category:'Operational', likelihood:3, impact:4,
     affectedUsers:1, financialImpact:0, regulatoryImpact:0, detectionDifficulty:1, previousIncidents:0 };
+  await t.test('release gate limits mutations to operator-authorized synthetic data', async () => {
+    const { attempts } = require('../middleware/authThrottle');
+    const bcrypt = require('bcryptjs');
+    const password = 'local-release-test';
+    const hash = await bcrypt.hash(password, 10);
+    const [syntheticEmployee, syntheticManager] = await User.create([
+      { name: 'Release employee', email: 'release-employee@example.invalid', password: hash },
+      { name: 'Release manager', email: 'release-manager@example.invalid', password: hash, role: 'manager' },
+    ]);
+    const unrelated = await Risk.create({ ...seed, score: 12, level: 'High', createdBy: owner.user.id });
+    const secret = crypto.randomBytes(32).toString('hex');
+    const header = { 'X-Release-Write-Token': secret };
+    const syntheticIds = [syntheticEmployee.id, syntheticManager.id];
+    process.env.RELEASE_WRITE_GATE = 'true';
+    process.env.RELEASE_TEST_USER_IDS = syntheticIds.join(',');
+    try {
+      await assert.rejects(connect(), /release write gate/);
+      assert.equal((await api('POST','/risks',owner.token,seed,header)).status,503);
+      process.env.RELEASE_WRITE_TOKEN = secret;
+      assert.equal((await api('GET','/health/ready')).status,200);
+      const windows = await attempts.countDocuments();
+      for (const headers of [{}, header]) {
+        assert.equal((await api('POST','/auth/login',null,owner,headers)).status,503);
+        assert.equal((await api('POST','/auth/register',null,credentials('blocked'),headers)).status,503);
+      }
+      assert.equal(await attempts.countDocuments(),windows);
+      const login = user => api('POST','/auth/login',null,{ email:user.email, password },header);
+      const e = await login(syntheticEmployee);
+      const m = await login(syntheticManager);
+      assert.equal(e.status,200);
+      assert.equal(m.status,200);
+      assert.equal(await attempts.countDocuments(),windows + 2);
+      assert.equal((await api('POST','/risks',e.body.token,seed)).status,503);
+      assert.equal((await api('POST','/risks',owner.token,seed,header)).status,503);
+      const created = await api('POST','/risks',e.body.token,seed,header);
+      assert.equal(created.status,201);
+      const risk = '/risks/' + created.body._id;
+      const target = '/risks/' + unrelated.id;
+      assert.equal((await api('PUT',risk,e.body.token,seed,header)).status,200);
+      assert.equal((await api('PUT',target + '/status',m.body.token,{ status:'Resolved' },header)).status,503);
+      assert.equal((await api('DELETE',target,m.body.token,undefined,header)).status,503);
+      assert.equal((await api('PUT',risk + '/assign',m.body.token,{ assignedTo:owner.user.id },header)).status,503);
+      assert.equal((await api('PUT',risk + '/assign',m.body.token,{ assignedTo:syntheticEmployee.id },header)).status,200);
+      assert.equal((await api('PUT',risk + '/status',e.body.token,{ status:'Resolved' },header)).status,403);
+      assert.equal((await api('PUT',risk + '/status',m.body.token,{ status:'Resolved' },header)).status,200);
+      assert.equal((await api('DELETE',risk,m.body.token,undefined,header)).status,200);
+      assert.equal((await Risk.findById(unrelated.id)).status,'Open');
+    } finally {
+      delete process.env.RELEASE_WRITE_GATE;
+      delete process.env.RELEASE_WRITE_TOKEN;
+      delete process.env.RELEASE_TEST_USER_IDS;
+      await Risk.deleteMany({ createdBy: { $in: syntheticIds } });
+      await Risk.deleteOne({ _id: unrelated.id });
+      await User.deleteMany({ _id: { $in: syntheticIds } });
+    }
+    const normal = await api('POST','/risks',owner.token,seed);
+    assert.equal(normal.status,201);
+    await Risk.deleteOne({ _id: normal.body._id });
+  });
   let route;
   await t.test('manager register bounds and orders the complete filtered result', async () => {
     const endpoint = '/risks/register';
@@ -430,6 +489,24 @@ test('isolated RiskNexus API', { timeout: 60000 }, async t => {
     assert.equal((await issue()).status,400);
   });
   await mongoose.disconnect();
+  await t.test('gated startup leaves database schema creation to the operator', async () => {
+    process.env.RELEASE_WRITE_GATE = 'true';
+    process.env.RELEASE_WRITE_TOKEN = crypto.randomBytes(32).toString('hex');
+    process.env.RELEASE_TEST_USER_IDS = [new mongoose.Types.ObjectId(), new mongoose.Types.ObjectId()].join(',');
+    try {
+      await assert.rejects(connect(), /Database URI/);
+      process.env.RELEASE_MONGO_URI = 'mongodb://127.0.0.1:' + port + '/risknexus_gated_start';
+      await connect();
+      assert.equal(mongoose.connection.name, 'risknexus_gated_start');
+      assert.deepEqual(await mongoose.connection.db.listCollections().toArray(), []);
+    } finally {
+      await mongoose.disconnect();
+      delete process.env.RELEASE_WRITE_GATE;
+      delete process.env.RELEASE_WRITE_TOKEN;
+      delete process.env.RELEASE_TEST_USER_IDS;
+      delete process.env.RELEASE_MONGO_URI;
+    }
+  });
   assert.equal((await api('GET','/health/ready')).status,503);
   assert.equal((await api('GET','/health')).status,200);
 });

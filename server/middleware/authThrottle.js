@@ -13,7 +13,8 @@ function throttle(action, limit) {
   return async (req, res, next) => {
     const window = Math.floor(Date.now() / WINDOW_MS);
     const expiresAt = new Date((window + 1) * WINDOW_MS);
-    const key = createHash('sha256').update([action, req.ip, window].join('|')).digest('hex');
+    const bucket = req.releaseLoginId ? `release:${req.releaseLoginId}` : req.ip;
+    const key = createHash('sha256').update([action, bucket, window].join('|')).digest('hex');
     try {
       const row = await attempts.findOneAndUpdate({ _id: key },
         { $inc: { count: 1 }, $setOnInsert: { expiresAt } },

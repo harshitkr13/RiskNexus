@@ -30,6 +30,7 @@ app.use(cors({
 
 // Parse incoming JSON request bodies
 app.use(express.json());
+app.use('/api', require('./middleware/releaseWrites').gateReleaseWrites);
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 
